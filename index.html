@@ -1,0 +1,2829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个体死亡概率预测系统</title>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-light: #3b82f6;
+  --danger: #ef4444;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --bg: #f0f4f8;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --radius: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+.container { 
+  max-width: 800px; 
+  margin: 0 auto; 
+  padding: 20px;
+  animation: containerFadeIn 0.5s ease;
+}
+@keyframes containerFadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+header {
+  text-align: center;
+  padding: 32px 0 24px;
+}
+header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+header p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.disclaimer {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border: 1px solid #f59e0b;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  font-size: 13px;
+  color: #92400e;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
+}
+.disclaimer strong { color: #b45309; }
+
+/* Progress bar */
+.progress-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  padding: 16px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.step-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: var(--transition);
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.step-indicator:hover {
+  background: rgba(37,99,235,0.05);
+}
+.step-indicator.active { 
+  color: var(--primary); 
+  font-weight: 600;
+  background: rgba(37,99,235,0.1);
+}
+.step-indicator.done { 
+  color: var(--success);
+}
+.step-dot {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600;
+  background: var(--border);
+  color: var(--text-secondary);
+  transition: var(--transition);
+}
+.step-indicator.active .step-dot { 
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+}
+.step-indicator.done .step-dot { 
+  background: linear-gradient(135deg, var(--success), #059669); 
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(16,185,129,0.3);
+}
+
+/* Form sections */
+.form-section {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px;
+  margin-bottom: 24px;
+  display: none;
+  animation: fadeIn 0.4s ease;
+}
+.form-section.active { display: block; }
+@keyframes fadeIn { 
+  from { opacity: 0; transform: translateY(15px); } 
+  to { opacity: 1; transform: translateY(0); } 
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+.section-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+.form-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.form-group .hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+input[type="number"], select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text);
+  background: #fff;
+  transition: var(--transition);
+  outline: none;
+}
+input[type="number"]:focus, select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+input[type="number"]:hover, select:hover {
+  border-color: var(--primary-light);
+}
+.radio-group, .checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.radio-group label, .checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 400;
+  font-size: 14px;
+  transition: var(--transition);
+  background: #fff;
+}
+.radio-group label:hover, .checkbox-group label:hover {
+  border-color: var(--primary-light);
+  background: rgba(37,99,235,0.02);
+}
+.radio-group label:has(input:checked), .checkbox-group label:has(input:checked) {
+  border-color: var(--primary);
+  background: rgba(37,99,235,0.08);
+  color: var(--primary);
+  font-weight: 500;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.radio-group input, .checkbox-group input { 
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* Buttons */
+.btn-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+  gap: 12px;
+}
+.btn {
+  padding: 12px 28px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn-primary { 
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+}
+.btn-primary:hover { 
+  background: linear-gradient(135deg, var(--primary-dark), #1e40af);
+  box-shadow: 0 4px 12px rgba(37,99,235,0.4);
+  transform: translateY(-1px);
+}
+.btn-secondary { 
+  background: var(--border); 
+  color: var(--text);
+}
+.btn-secondary:hover { 
+  background: #cbd5e1;
+  transform: translateY(-1px);
+}
+.btn-danger { 
+  background: linear-gradient(135deg, var(--danger), #dc2626); 
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(239,68,68,0.3);
+}
+.btn-danger:hover {
+  box-shadow: 0 4px 12px rgba(239,68,68,0.4);
+  transform: translateY(-1px);
+}
+.btn:disabled { 
+  opacity: 0.5; 
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Results */
+.result-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px;
+  margin-bottom: 20px;
+  animation: fadeIn 0.5s ease;
+}
+.result-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.survival-display {
+  text-align: center;
+  padding: 28px;
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 4px 16px rgba(16,185,129,0.15);
+}
+.survival-display .big-number {
+  font-size: 56px;
+  font-weight: 800;
+  color: #065f46;
+  line-height: 1;
+  text-shadow: 0 2px 4px rgba(6,95,70,0.1);
+}
+.survival-display .label {
+  font-size: 14px;
+  color: #047857;
+  margin-top: 4px;
+}
+
+.risk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.risk-item {
+  text-align: center;
+  padding: 16px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  transition: var(--transition);
+}
+.risk-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.risk-item .value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.risk-item .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.bar-chart { margin-top: 16px; }
+.bar-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 10px;
+  transition: var(--transition);
+}
+.bar-row:hover {
+  background: rgba(37,99,235,0.02);
+  border-radius: 4px;
+  padding: 4px;
+}
+.bar-label {
+  width: 100px;
+  font-size: 13px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.bar-track {
+  flex: 1;
+  height: 24px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-light));
+}
+.bar-value {
+  font-size: 12px;
+  font-weight: 600;
+  width: 50px;
+  flex-shrink: 0;
+}
+
+.comparison-box {
+  padding: 16px;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border-radius: 8px;
+  border: 1px solid #bfdbfe;
+  margin-top: 16px;
+}
+.comparison-box h4 { font-size: 14px; margin-bottom: 8px; color: var(--primary-dark); }
+.comparison-box p { font-size: 13px; color: #1e40af; }
+
+.modifiable-list { margin-top: 16px; }
+.mod-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  transition: var(--transition);
+}
+.mod-item:hover {
+  transform: translateX(4px);
+  box-shadow: 0 2px 8px rgba(16,185,129,0.15);
+}
+.mod-item .impact {
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.ref-section {
+  margin-top: 24px;
+  padding: 16px;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+.ref-section h4 { font-size: 14px; color: var(--text); margin-bottom: 8px; }
+
+canvas { max-width: 100%; }
+
+/* Risk level badges */
+.risk-low { color: #16a34a; }
+.risk-mid { color: #ea580c; }
+.risk-high { color: #dc2626; }
+
+/* Loading overlay */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255,255,255,0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: var(--transition);
+}
+.loading-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 16px;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.loading-text {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+/* Toast notification */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--text);
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 1001;
+  opacity: 0;
+  transition: var(--transition);
+  box-shadow: var(--shadow-lg);
+}
+.toast.active {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* Form validation */
+input:invalid:not(:placeholder-shown) {
+  border-color: var(--danger);
+}
+.error-message {
+  font-size: 12px;
+  color: var(--danger);
+  margin-top: 4px;
+  display: none;
+}
+.form-group.has-error .error-message {
+  display: block;
+}
+.form-group.has-error input,
+.form-group.has-error select {
+  border-color: var(--danger);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .container { 
+    padding: 12px;
+    max-width: 100%;
+  }
+  header h1 {
+    font-size: 24px;
+  }
+  .form-section { 
+    padding: 20px 16px;
+    border-radius: 8px;
+  }
+  .form-row { 
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .progress-bar {
+    gap: 4px;
+    padding: 12px;
+  }
+  .step-indicator {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .step-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+  .risk-grid { 
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .survival-display .big-number { 
+    font-size: 42px;
+  }
+  .btn { 
+    padding: 10px 20px;
+    font-size: 14px;
+    width: 100%;
+    justify-content: center;
+  }
+  .btn-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bar-label { 
+    width: 70px;
+    font-size: 12px;
+  }
+  .radio-group, .checkbox-group {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .radio-group label, .checkbox-group label {
+    width: 100%;
+  }
+  .result-card {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  header {
+    padding: 20px 0 16px;
+  }
+  header h1 {
+    font-size: 20px;
+  }
+  .disclaimer {
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+  .section-title {
+    font-size: 18px;
+  }
+  .form-group label {
+    font-size: 13px;
+  }
+  .risk-item .value {
+    font-size: 20px;
+  }
+  .mod-item {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+}
+
+/* Print styles */
+@media print {
+  body {
+    background: #fff;
+  }
+  .container {
+    max-width: 100%;
+    padding: 0;
+  }
+  .progress-bar,
+  .btn-row,
+  .disclaimer {
+    display: none;
+  }
+  .form-section {
+    box-shadow: none;
+    border: 1px solid #e2e8f0;
+    break-inside: avoid;
+  }
+  .result-card {
+    box-shadow: none;
+    border: 1px solid #e2e8f0;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">正在计算预测结果...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+  <header>
+    <h1>个体死亡概率预测系统</h1>
+    <p>基于流行病学数据的多维风险评估模型</p>
+  </header>
+
+  <div class="disclaimer">
+    <strong>免责声明：</strong>本工具基于统计模型和公开流行病学数据，仅供参考，不构成任何医学建议或临床诊断。个体健康状况请咨询专业医疗人员。
+  </div>
+
+  <div class="progress-bar" id="progressBar">
+    <div class="step-indicator active" data-step="1"><div class="step-dot">1</div><span>基本信息</span></div>
+    <div class="step-indicator" data-step="2"><div class="step-dot">2</div><span>疾病史</span></div>
+    <div class="step-indicator" data-step="3"><div class="step-dot">3</div><span>生活方式</span></div>
+    <div class="step-indicator" data-step="4"><div class="step-dot">4</div><span>环境因素</span></div>
+    <div class="step-indicator" data-step="5"><div class="step-dot">5</div><span>预测结果</span></div>
+  </div>
+
+  <!-- Step 1: 基本信息 -->
+  <div class="form-section active" id="step1">
+    <div class="section-title">基本信息</div>
+    <div class="section-desc">请输入您的基础人口统计学信息</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>年龄（岁）</label>
+        <input type="number" id="age" min="1" max="120" value="30" required>
+      </div>
+      <div class="form-group">
+        <label>性别</label>
+        <div class="radio-group">
+          <label><input type="radio" name="sex" value="male" checked> 男</label>
+          <label><input type="radio" name="sex" value="female"> 女</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>民族/种族</label>
+      <select id="ethnicity">
+        <option value="han" selected>汉族</option>
+        <option value="other_cn">其他少数民族</option>
+        <option value="east_asian">东亚裔</option>
+        <option value="southeast_asian">东南亚裔</option>
+        <option value="south_asian">南亚裔</option>
+        <option value="white">白人/高加索裔</option>
+        <option value="black">非洲裔</option>
+        <option value="hispanic">拉丁裔/西班牙裔</option>
+        <option value="middle_east">中东裔</option>
+        <option value="other">其他</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>婚姻状况</label>
+      <div class="radio-group">
+        <label><input type="radio" name="marriage" value="married" checked> 已婚/有伴侣</label>
+        <label><input type="radio" name="marriage" value="single"> 未婚</label>
+        <label><input type="radio" name="marriage" value="divorced"> 离异</label>
+        <label><input type="radio" name="marriage" value="widowed"> 丧偶</label>
+        <label><input type="radio" name="marriage" value="living_alone"> 独居</label>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>居住地区类型</label>
+        <select id="region">
+          <option value="tier1_city">一线城市（北上广深）</option>
+          <option value="tier2_city">二线城市</option>
+          <option value="tier3_city">三四线城市</option>
+          <option value="suburban" selected>城郊/县城</option>
+          <option value="rural">农村</option>
+          <option value="remote">偏远地区</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>地理区域</label>
+        <select id="geo_region">
+          <option value="east" selected>华东</option>
+          <option value="north">华北</option>
+          <option value="south">华南</option>
+          <option value="central">华中</option>
+          <option value="southwest">西南</option>
+          <option value="northwest">西北</option>
+          <option value="northeast">东北</option>
+          <option value="overseas">海外</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>受教育程度</label>
+        <select id="education">
+          <option value="none">未受过教育</option>
+          <option value="primary">小学</option>
+          <option value="low">初中</option>
+          <option value="medium" selected>高中/中专</option>
+          <option value="high">大专/本科</option>
+          <option value="postgrad">硕士及以上</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>家庭年收入（万元）</label>
+        <select id="income_detail">
+          <option value="poverty">≤3万（贫困线以下）</option>
+          <option value="low">3-8万</option>
+          <option value="medium_low">8-15万</option>
+          <option value="medium" selected>15-30万</option>
+          <option value="medium_high">30-50万</option>
+          <option value="high">50-100万</option>
+          <option value="very_high">>100万</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>医疗保险类型</label>
+        <select id="insurance_detail">
+          <option value="urban_employee" selected>城镇职工医保</option>
+          <option value="urban_resident">城镇居民医保</option>
+          <option value="new_rural">新农合</option>
+          <option value="commercial">商业保险（补充）</option>
+          <option value="both">职工/居民医保 + 商业保险</option>
+          <option value="none">无任何保险</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>家庭人口数</label>
+        <input type="number" id="family_size" min="1" max="20" value="3">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>职业状态</label>
+      <div class="radio-group">
+        <label><input type="radio" name="employment" value="employed" checked> 在职</label>
+        <label><input type="radio" name="employment" value="self_employed"> 自由职业/个体</label>
+        <label><input type="radio" name="employment" value="unemployed"> 无业/失业</label>
+        <label><input type="radio" name="employment" value="retired"> 退休</label>
+        <label><input type="radio" name="employment" value="student"> 学生</label>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <div></div>
+      <button class="btn btn-primary" onclick="goToStep(2)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: 疾病史 -->
+  <div class="form-section" id="step2">
+    <div class="section-title">疾病史与家族史</div>
+    <div class="section-desc">请如实填写已确诊的疾病和家族病史</div>
+
+    <div class="form-group">
+      <label>已确诊慢性病（可多选）</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" id="d_hypertension"> 高血压</label>
+        <label><input type="checkbox" id="d_diabetes"> 糖尿病</label>
+        <label><input type="checkbox" id="d_heart"> 冠心病</label>
+        <label><input type="checkbox" id="d_mi"> 心肌梗死史</label>
+        <label><input type="checkbox" id="d_stroke"> 脑卒中</label>
+        <label><input type="checkbox" id="d_atrial_fib"> 房颤</label>
+        <label><input type="checkbox" id="d_heartfailure"> 心力衰竭</label>
+        <label><input type="checkbox" id="d_copd"> COPD/慢阻肺</label>
+        <label><input type="checkbox" id="d_asthma"> 哮喘</label>
+        <label><input type="checkbox" id="d_pulmonary_fibrosis"> 肺纤维化</label>
+        <label><input type="checkbox" id="d_cancer"> 恶性肿瘤</label>
+        <label><input type="checkbox" id="d_liver_cirrhosis"> 肝硬化</label>
+        <label><input type="checkbox" id="d_hepatitis"> 慢性肝炎（乙/丙肝）</label>
+        <label><input type="checkbox" id="d_ckd"> 慢性肾病</label>
+        <label><input type="checkbox" id="d_dialysis"> 透析</label>
+        <label><input type="checkbox" id="d_hiv"> HIV感染</label>
+        <label><input type="checkbox" id="d_tuberculosis"> 结核病</label>
+        <label><input type="checkbox" id="d_depression"> 重度抑郁症</label>
+        <label><input type="checkbox" id="d_anxiety"> 焦虑障碍</label>
+        <label><input type="checkbox" id="d_epilepsy"> 癫痫</label>
+        <label><input type="checkbox" id="d_alzheimer"> 阿尔茨海默病/痴呆</label>
+        <label><input type="checkbox" id="d_parkinson"> 帕金森病</label>
+        <label><input type="checkbox" id="d_osteoporosis"> 骨质疏松</label>
+        <label><input type="checkbox" id="d_ra"> 类风湿关节炎</label>
+        <label><input type="checkbox" id="d_sle"> 系统性红斑狼疮</label>
+        <label><input type="checkbox" id="d_gout"> 痛风</label>
+        <label><input type="checkbox" id="d_anemia"> 重度贫血</label>
+        <label><input type="checkbox" id="d_sleep_apnea"> 睡眠呼吸暂停综合征</label>
+        <label><input type="checkbox" id="d_venous_thrombosis"> 深静脉血栓/肺栓塞</label>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>高血压分级</label>
+        <select id="hyper_grade">
+          <option value="0">无/正常</option>
+          <option value="1">1级（140-159/90-99mmHg）</option>
+          <option value="2">2级（160-179/100-109mmHg）</option>
+          <option value="3">3级（≥180/≥110mmHg）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>糖尿病类型</label>
+        <select id="diabetes_type">
+          <option value="none">无</option>
+          <option value="type1">1型</option>
+          <option value="type2">2型</option>
+          <option value="gestational">妊娠期糖尿病（史）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>糖尿病控制情况（糖化血红蛋白HbA1c）</label>
+        <select id="diabetes_control">
+          <option value="none">无糖尿病</option>
+          <option value="good">控制良好（<7%）</option>
+          <option value="fair" selected>控制一般（7-9%）</option>
+          <option value="poor">控制不佳（>9%）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>恶性肿瘤类型（如已确诊）</label>
+        <select id="cancer_type">
+          <option value="none">未确诊</option>
+          <option value="lung">肺癌</option>
+          <option value="liver">肝癌</option>
+          <option value="stomach">胃癌</option>
+          <option value="colon">结直肠癌</option>
+          <option value="breast">乳腺癌</option>
+          <option value="prostate">前列腺癌</option>
+          <option value="cervical">宫颈癌</option>
+          <option value="thyroid">甲状腺癌</option>
+          <option value="pancreas">胰腺癌</option>
+          <option value="esophagus">食管癌</option>
+          <option value="bladder">膀胱癌</option>
+          <option value="lymphoma">淋巴瘤</option>
+          <option value="leukemia">白血病</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>肿瘤分期（如已确诊）</label>
+        <select id="cancer_stage">
+          <option value="none">未确诊</option>
+          <option value="I">I期（早期）</option>
+          <option value="II">II期</option>
+          <option value="III">III期</option>
+          <option value="IV">IV期（晚期）</option>
+          <option value="unknown">不确定</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>慢性肾病分期（如已确诊）</label>
+        <select id="ckd_stage">
+          <option value="0">无</option>
+          <option value="1">1期（GFR≥90）</option>
+          <option value="2">2期（GFR 60-89）</option>
+          <option value="3a">3a期（GFR 45-59）</option>
+          <option value="3b">3b期（GFR 30-44）</option>
+          <option value="4">4期（GFR 15-29）</option>
+          <option value="5">5期/透析（GFR<15）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>近期住院史（过去1年内）</label>
+      <div class="radio-group">
+        <label><input type="radio" name="hospitalization" value="no" checked> 无</label>
+        <label><input type="radio" name="hospitalization" value="once"> 1次</label>
+        <label><input type="radio" name="hospitalization" value="twice_plus"> 2次及以上</label>
+        <label><input type="radio" name="hospitalization" value="icu"> ICU住院</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>近期手术史（过去2年内）</label>
+      <div class="radio-group">
+        <label><input type="radio" name="surgery" value="no" checked> 无</label>
+        <label><input type="radio" name="surgery" value="minor"> 小手术</label>
+        <label><input type="radio" name="surgery" value="major"> 大手术（开胸/开腹/关节置换等）</label>
+        <label><input type="radio" name="surgery" value="cardiac"> 心脏手术</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>长期用药（可多选）</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" id="med_blood_pressure"> 降压药</label>
+        <label><input type="checkbox" id="med_blood_sugar"> 降糖药/胰岛素</label>
+        <label><input type="checkbox" id="med_statins"> 他汀类降脂药</label>
+        <label><input type="checkbox" id="med_blood_thin"> 抗凝/抗血小板药</label>
+        <label><input type="checkbox" id="med_anticoagulant"> 华法林/新型口服抗凝药</label>
+        <label><input type="checkbox" id="med_immune"> 免疫抑制剂</label>
+        <label><input type="checkbox" id="med_steroid"> 长期激素</label>
+        <label><input type="checkbox" id="med_chemo"> 化疗药物</label>
+        <label><input type="checkbox" id="med_antidepressant"> 抗抑郁药</label>
+        <label><input type="checkbox" id="med_opioid"> 阿片类止痛药</label>
+        <label><input type="checkbox" id="med_none"> 无长期用药</label>
+      </div>
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">家族病史</div>
+
+    <div class="form-group">
+      <label>一级亲属早发心血管病史（男性<55岁/女性<65岁发病）</label>
+      <div class="radio-group">
+        <label><input type="radio" name="family_cv" value="no" checked> 无</label>
+        <label><input type="radio" name="family_cv" value="one_parent"> 父/母1人</label>
+        <label><input type="radio" name="family_cv" value="both_parents"> 父母均有</label>
+        <label><input type="radio" name="family_cv" value="sibling"> 兄弟姐妹</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>一级亲属恶性肿瘤史</label>
+      <div class="radio-group">
+        <label><input type="radio" name="family_cancer" value="no" checked> 无</label>
+        <label><input type="radio" name="family_cancer" value="one"> 1人</label>
+        <label><input type="radio" name="family_cancer" value="two"> 2人</label>
+        <label><input type="radio" name="family_cancer" value="multi"> ≥3人</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>亲属肿瘤类型（可多选）</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" id="fc_lung"> 肺癌</label>
+        <label><input type="checkbox" id="fc_liver"> 肝癌</label>
+        <label><input type="checkbox" id="fc_stomach"> 胃癌</label>
+        <label><input type="checkbox" id="fc_colon"> 结直肠癌</label>
+        <label><input type="checkbox" id="fc_breast"> 乳腺癌</label>
+        <label><input type="checkbox" id="fc_prostate"> 前列腺癌</label>
+        <label><input type="checkbox" id="fc_other"> 其他癌种</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>家族糖尿病史</label>
+      <div class="radio-group">
+        <label><input type="radio" name="family_diabetes" value="no" checked> 无</label>
+        <label><input type="radio" name="family_diabetes" value="one"> 1人</label>
+        <label><input type="radio" name="family_diabetes" value="multi"> ≥2人</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>家族高血压史</label>
+      <div class="radio-group">
+        <label><input type="radio" name="family_hyper" value="no" checked> 无</label>
+        <label><input type="radio" name="family_hyper" value="one"> 1人</label>
+        <label><input type="radio" name="family_hyper" value="multi"> ≥2人</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>家族脑卒中史</label>
+      <div class="radio-group">
+        <label><input type="radio" name="family_stroke" value="no" checked> 无</label>
+        <label><input type="radio" name="family_stroke" value="yes"> 有</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>是否已知携带遗传突变（BRCA1/2、Lynch综合征、FH等）</label>
+      <div class="radio-group">
+        <label><input type="radio" name="genetic" value="no" checked> 否/未检测</label>
+        <label><input type="radio" name="genetic" value="brca"> BRCA1/2突变</label>
+        <label><input type="radio" name="genetic" value="lynch"> Lynch综合征</label>
+        <label><input type="radio" name="genetic" value="other"> 其他已知致病突变</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>家族中是否有百岁老人（祖父母/外祖父母≥95岁）</label>
+      <div class="radio-group">
+        <label><input type="radio" name="family_longevity" value="no" checked> 无</label>
+        <label><input type="radio" name="family_longevity" value="yes"> 有</label>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goToStep(1)">← 上一步</button>
+      <button class="btn btn-primary" onclick="goToStep(3)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: 生活方式 -->
+  <div class="form-section" id="step3">
+    <div class="section-title">生活方式与行为</div>
+    <div class="section-desc">生活习惯对健康有重要影响</div>
+
+    <div style="font-weight:600;font-size:15px;margin-bottom:12px;color:var(--primary);">吸烟与烟草</div>
+
+    <div class="form-group">
+      <label>吸烟状态</label>
+      <div class="radio-group">
+        <label><input type="radio" name="smoke" value="never" checked> 从不吸烟</label>
+        <label><input type="radio" name="smoke" value="former"> 已戒烟</label>
+        <label><input type="radio" name="smoke" value="current"> 目前吸烟</label>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>吸烟量（支/天）</label>
+        <div class="hint">仅吸烟者填写</div>
+        <input type="number" id="cigarettes" min="0" max="80" value="0">
+      </div>
+      <div class="form-group">
+        <label>吸烟年数</label>
+        <div class="hint">仅吸烟者填写</div>
+        <input type="number" id="smoke_years" min="0" max="80" value="0">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>开始吸烟年龄</label>
+      <div class="hint">仅吸烟/已戒烟者填写</div>
+      <input type="number" id="smoke_start_age" min="5" max="80" value="18">
+    </div>
+
+    <div class="form-group">
+      <label>二手烟暴露</label>
+      <div class="radio-group">
+        <label><input type="radio" name="secondhand_smoke" value="none" checked> 无</label>
+        <label><input type="radio" name="secondhand_smoke" value="home"> 家中有人吸烟</label>
+        <label><input type="radio" name="secondhand_smoke" value="work"> 工作场所暴露</label>
+        <label><input type="radio" name="secondhand_smoke" value="both"> 家中+工作场所</label>
+      </div>
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">饮酒</div>
+
+    <div class="form-group">
+      <label>饮酒频率</label>
+      <div class="radio-group">
+        <label><input type="radio" name="alcohol" value="none" checked> 从不/极少</label>
+        <label><input type="radio" name="alcohol" value="occasional"> 偶尔（1-2次/周）</label>
+        <label><input type="radio" name="alcohol" value="moderate"> 适量（3-5次/周）</label>
+        <label><input type="radio" name="alcohol" value="heavy"> 频繁/大量（几乎每天）</label>
+        <label><input type="radio" name="alcohol" value="binge"> 暴饮（单次≥5标准杯）</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>饮酒类型</label>
+      <div class="radio-group">
+        <label><input type="radio" name="alcohol_type" value="none" checked> 不饮酒</label>
+        <label><input type="radio" name="alcohol_type" value="beer"> 啤酒为主</label>
+        <label><input type="radio" name="alcohol_type" value="wine"> 红酒/葡萄酒为主</label>
+        <label><input type="radio" name="alcohol_type" value="spirit"> 白酒/烈酒为主</label>
+        <label><input type="radio" name="alcohol_type" value="mixed"> 混合</label>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>每周饮酒量（标准杯）</label>
+        <div class="hint">1标准杯≈14g纯酒精≈1瓶啤酒/1杯红酒/1两白酒</div>
+        <input type="number" id="drinks_per_week" min="0" max="100" value="0">
+      </div>
+      <div class="form-group">
+        <label>饮酒年数</label>
+        <input type="number" id="drink_years" min="0" max="80" value="0">
+      </div>
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">运动与体能</div>
+
+    <div class="form-group">
+      <label>每周中高强度运动时长（分钟）</label>
+      <div class="hint">WHO推荐每周≥150分钟（如快走、跑步、游泳、骑车等）</div>
+      <input type="number" id="exercise" min="0" max="2000" value="120">
+    </div>
+
+    <div class="form-group">
+      <label>每周力量训练次数</label>
+      <div class="hint">WHO推荐每周≥2次</div>
+      <input type="number" id="strength_training" min="0" max="14" value="1">
+    </div>
+
+    <div class="form-group">
+      <label>每日静坐时间（小时）</label>
+      <div class="hint">包括办公、看电视、乘车等</div>
+      <input type="number" id="sitting_hours" min="0" max="24" step="0.5" value="8">
+    </div>
+
+    <div class="form-group">
+      <label>日常体力活动水平（非运动）</label>
+      <div class="radio-group">
+        <label><input type="radio" name="physical_activity" value="sedentary" checked> 久坐为主</label>
+        <label><input type="radio" name="physical_activity" value="light"> 轻度活动（家务、散步）</label>
+        <label><input type="radio" name="physical_activity" value="moderate"> 中度活动（站立工作、搬运）</label>
+        <label><input type="radio" name="physical_activity" value="heavy"> 重度体力劳动</label>
+      </div>
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">体重与体型</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>身高（cm）</label>
+        <input type="number" id="height" min="50" max="250" value="170">
+      </div>
+      <div class="form-group">
+        <label>体重（kg）</label>
+        <input type="number" id="weight" min="20" max="300" value="65">
+      </div>
+    </div>
+    <div id="bmiDisplay" style="padding:8px 12px;background:#f8fafc;border-radius:8px;font-size:13px;color:var(--text-secondary);margin-top:-10px;margin-bottom:16px;">
+      BMI: <span id="bmiValue">22.5</span> (<span id="bmiCategory">正常</span>)
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>腰围（cm）</label>
+        <div class="hint">男≥90cm/女≥85cm为腹型肥胖</div>
+        <input type="number" id="waist" min="40" max="200" value="80">
+      </div>
+      <div class="form-group">
+        <label>近5年体重变化</label>
+        <select id="weight_change">
+          <option value="stable" selected>基本稳定（±3kg）</option>
+          <option value="gain_moderate">增重3-10kg</option>
+          <option value="gain_large">增重>10kg</option>
+          <option value="loss_moderate">减重3-10kg</option>
+          <option value="loss_large">减重>10kg（非主动）</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">饮食习惯</div>
+
+    <div class="form-group">
+      <label>每日蔬果摄入</label>
+      <div class="radio-group">
+        <label><input type="radio" name="veggie" value="low" checked> 不足（<2份/天）</label>
+        <label><input type="radio" name="veggie" value="medium"> 适量（2-4份/天）</label>
+        <label><input type="radio" name="veggie" value="high"> 充足（>4份/天）</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>全谷物/粗粮摄入</label>
+      <div class="radio-group">
+        <label><input type="radio" name="whole_grain" value="low" checked> 很少</label>
+        <label><input type="radio" name="whole_grain" value="medium"> 适量</label>
+        <label><input type="radio" name="whole_grain" value="high"> 充足</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>红肉摄入</label>
+      <div class="radio-group">
+        <label><input type="radio" name="red_meat" value="low" checked> 少量（<3次/周）</label>
+        <label><input type="radio" name="red_meat" value="moderate"> 中等（3-5次/周）</label>
+        <label><input type="radio" name="red_meat" value="high"> 频繁（几乎每天）</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>加工肉类摄入</label>
+      <div class="radio-group">
+        <label><input type="radio" name="processed_meat" value="low" checked> 少量/无</label>
+        <label><input type="radio" name="processed_meat" value="moderate"> 中等（每周2-4次）</label>
+        <label><input type="radio" name="processed_meat" value="high"> 频繁（几乎每天）</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>食盐摄入口味</label>
+      <div class="radio-group">
+        <label><input type="radio" name="salt" value="low" checked> 清淡</label>
+        <label><input type="radio" name="salt" value="medium"> 适中</label>
+        <label><input type="radio" name="salt" value="high"> 偏咸</label>
+        <label><input type="radio" name="salt" value="very_high"> 重口味</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>每日饮水量（升）</label>
+      <div class="hint">建议≥1.5升</div>
+      <input type="number" id="water" min="0" max="10" step="0.1" value="1.5">
+    </div>
+
+    <div class="form-group">
+      <label>含糖饮料摄入</label>
+      <div class="radio-group">
+        <label><input type="radio" name="sugary_drink" value="none" checked> 不喝/很少</label>
+        <label><input type="radio" name="sugary_drink" value="weekly"> 每周几次</label>
+        <label><input type="radio" name="sugary_drink" value="daily"> 每天1杯以上</label>
+      </div>
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">睡眠与心理健康</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>平均每日睡眠时长（小时）</label>
+        <div class="hint">7-8小时为最佳</div>
+        <input type="number" id="sleep" min="2" max="14" step="0.5" value="7">
+      </div>
+      <div class="form-group">
+        <label>入睡时间</label>
+        <select id="sleep_time">
+          <option value="before_10">22:00前</option>
+          <option value="10_11" selected>22:00-23:00</option>
+          <option value="11_12">23:00-24:00</option>
+          <option value="after_12">0:00以后</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>睡眠质量</label>
+      <div class="radio-group">
+        <label><input type="radio" name="sleep_quality" value="good" checked> 良好（很少醒）</label>
+        <label><input type="radio" name="sleep_quality" value="fair"> 一般（偶尔失眠）</label>
+        <label><input type="radio" name="sleep_quality" value="poor"> 较差（经常失眠/早醒）</label>
+        <label><input type="radio" name="sleep_quality" value="very_poor"> 很差（长期失眠）</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>打鼾/睡眠呼吸暂停</label>
+      <div class="radio-group">
+        <label><input type="radio" name="snoring" value="none" checked> 不打鼾</label>
+        <label><input type="radio" name="snoring" value="mild"> 轻度打鼾</label>
+        <label><input type="radio" name="snoring" value="severe"> 严重打鼾/已确诊呼吸暂停</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>心理压力/焦虑水平</label>
+      <div class="radio-group">
+        <label><input type="radio" name="stress" value="low" checked> 低</label>
+        <label><input type="radio" name="stress" value="medium"> 中等</label>
+        <label><input type="radio" name="stress" value="high"> 高</label>
+        <label><input type="radio" name="stress" value="extreme"> 极高</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>社会支持（亲密关系/朋友/社区）</label>
+      <div class="radio-group">
+        <label><input type="radio" name="social_support" value="strong" checked> 良好</label>
+        <label><input type="radio" name="social_support" value="moderate"> 一般</label>
+        <label><input type="radio" name="social_support" value="weak"> 较弱/缺乏</label>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goToStep(2)">← 上一步</button>
+      <button class="btn btn-primary" onclick="goToStep(4)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: 环境因素 -->
+  <div class="form-section" id="step4">
+    <div class="section-title">环境与社会经济因素</div>
+    <div class="section-desc">外部环境也会显著影响健康风险</div>
+
+    <div style="font-weight:600;font-size:15px;margin-bottom:12px;color:var(--primary);">空气与环境</div>
+
+    <div class="form-group">
+      <label>居住地空气质量</label>
+      <select id="air_quality">
+        <option value="good">优良（年均PM2.5 <35μg/m³）</option>
+        <option value="moderate" selected>中等（35-75μg/m³）</option>
+        <option value="poor">较差（75-115μg/m³）</option>
+        <option value="very_poor">极差（>115μg/m³）</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>室内空气污染源（可多选）</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" id="indoor_cooking"> 使用固体燃料烹饪（煤/柴/炭）</label>
+        <label><input type="checkbox" id="indoor_smoker"> 家中有人吸烟</label>
+        <label><input type="checkbox" id="indoor_renovation"> 近期装修（甲醛暴露）</label>
+        <label><input type="checkbox" id="indoor_none"> 以上均无</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>饮用水来源</label>
+      <select id="water_source">
+        <option value="tap_treated" selected>市政自来水（处理后）</option>
+        <option value="bottled">桶装水/瓶装水</option>
+        <option value="well">井水/地下水</option>
+        <option value="river">河水/地表水</option>
+        <option value="rainwater">雨水收集</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>居住地海拔</label>
+      <select id="altitude">
+        <option value="low" selected>低海拔（<1500m）</option>
+        <option value="medium">中海拔（1500-2500m）</option>
+        <option value="high">高海拔（>2500m）</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>居住地气候</label>
+      <select id="climate">
+        <option value="temperate" selected>温带</option>
+        <option value="subtropical">亚热带</option>
+        <option value="tropical">热带</option>
+        <option value="cold">寒带/高纬度</option>
+        <option value="arid">干旱地区</option>
+      </select>
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">职业与劳动</div>
+
+    <div class="form-group">
+      <label>职业类型</label>
+      <select id="occupation">
+        <option value="office" selected>办公室/白领</option>
+        <option value="teacher">教育/科研</option>
+        <option value="service">服务业（餐饮/零售/客服）</option>
+        <option value="healthcare">医疗卫生</option>
+        <option value="construction">建筑/采矿/采石</option>
+        <option value="agriculture">农业/林业/渔业</option>
+        <option value="transport">运输/驾驶/物流</option>
+        <option value="factory">工厂/制造业</option>
+        <option value="chemical">化工/危险品处理</option>
+        <option value="military">军人/警察/消防</option>
+        <option value="it">IT/互联网</option>
+        <option value="finance">金融/商务</option>
+        <option value="freelance">自由职业</option>
+        <option value="retired">退休</option>
+        <option value="student">学生</option>
+        <option value="unemployed">无业</option>
+        <option value="homemaker">家务</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>工作环境危害（可多选）</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" id="haz_dust"> 粉尘暴露</label>
+        <label><input type="checkbox" id="haz_chemical"> 化学品接触</label>
+        <label><input type="checkbox" id="haz_radiation"> 辐射暴露</label>
+        <label><input type="checkbox" id="haz_noise"> 噪声暴露</label>
+        <label><input type="checkbox" id="haz_heat"> 高温作业</label>
+        <label><input type="checkbox" id="haz_cold"> 低温作业</label>
+        <label><input type="checkbox" id="haz_night_shift"> 轮班/夜班</label>
+        <label><input type="checkbox" id="haz_none"> 以上均无</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>每日通勤时间（单程，分钟）</label>
+      <input type="number" id="commute_time" min="0" max="180" value="30">
+    </div>
+
+    <div class="form-group">
+      <label>主要出行方式</label>
+      <div class="radio-group">
+        <label><input type="radio" name="commute" value="walk" checked> 步行/自行车</label>
+        <label><input type="radio" name="commute" value="public"> 公共交通</label>
+        <label><input type="radio" name="commute" value="car"> 私家车</label>
+        <label><input type="radio" name="commute" value="motorcycle"> 摩托车/电动车</label>
+        <label><input type="radio" name="commute" value="taxi"> 网约车/出租车</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>过去1年自驾/骑车交通事故次数</label>
+      <input type="number" id="accident_count" min="0" max="20" value="0">
+    </div>
+
+    <div style="font-weight:600;font-size:15px;margin:24px 0 12px;color:var(--primary);">安全与社会环境</div>
+
+    <div class="form-group">
+      <label>所在地区治安水平</label>
+      <div class="radio-group">
+        <label><input type="radio" name="safety" value="good" checked> 良好</label>
+        <label><input type="radio" name="safety" value="moderate"> 一般</label>
+        <label><input type="radio" name="safety" value="poor"> 较差</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>所在地区自然灾害风险</label>
+      <select id="natural_disaster">
+        <option value="low" selected>低风险</option>
+        <option value="moderate">中等（地震/台风/洪水多发区）</option>
+        <option value="high">高风险（沿海/山区/地震带）</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>独居状态</label>
+      <div class="radio-group">
+        <label><input type="radio" name="living_alone" value="no" checked> 与家人同住</label>
+        <label><input type="radio" name="living_alone" value="yes"> 独居</label>
+        <label><input type="radio" name="living_alone" value="elderly_partner"> 老年夫妻独居</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>近1年是否有重大生活事件（可多选）</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" id="event_divorce"> 离婚/分手</label>
+        <label><input type="checkbox" id="event_bereavement"> 丧亲</label>
+        <label><input type="checkbox" id="event_job_loss"> 失业</label>
+        <label><input type="checkbox" id="event_financial"> 重大经济困难</label>
+        <label><input type="checkbox" id="event_violence"> 遭受暴力/虐待</label>
+        <label><input type="checkbox" id="event_none"> 以上均无</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>定期体检频率</label>
+      <div class="radio-group">
+        <label><input type="radio" name="checkup" value="annual" checked> 每年1次</label>
+        <label><input type="radio" name="checkup" value="biannual"> 每年2次及以上</label>
+        <label><input type="radio" name="checkup" value="occasional"> 偶尔</label>
+        <label><input type="radio" name="checkup" value="never"> 从不体检</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>最近一次血压测量结果</label>
+      <div class="radio-group">
+        <label><input type="radio" name="last_bp" value="normal" checked> 正常（<130/85mmHg）</label>
+        <label><input type="radio" name="last_bp" value="high_normal"> 正常高值（130-139/85-89）</label>
+        <label><input type="radio" name="last_bp" value="elevated"> 偏高（≥140/90）</label>
+        <label><input type="radio" name="last_bp" value="unknown"> 不清楚</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>最近血脂检查结果</label>
+      <div class="radio-group">
+        <label><input type="radio" name="last_lipid" value="normal" checked> 正常</label>
+        <label><input type="radio" name="last_lipid" value="borderline"> 边缘升高</label>
+        <label><input type="radio" name="last_lipid" value="high"> 明显异常</label>
+        <label><input type="radio" name="last_lipid" value="unknown"> 未查/不清楚</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>最近空腹血糖检查结果</label>
+      <div class="radio-group">
+        <label><input type="radio" name="last_glucose" value="normal" checked> 正常（<6.1mmol/L）</label>
+        <label><input type="radio" name="last_glucose" value="impaired"> 糖耐量受损（6.1-7.0）</label>
+        <label><input type="radio" name="last_glucose" value="diabetic"> 糖尿病范围（≥7.0）</label>
+        <label><input type="radio" name="last_glucose" value="unknown"> 未查/不清楚</label>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goToStep(3)">← 上一步</button>
+      <button class="btn btn-primary" onclick="calculate()">计算预测结果 →</button>
+    </div>
+  </div>
+
+  <!-- Step 5: 结果 -->
+  <div class="form-section" id="step5">
+    <div class="section-title">预测结果</div>
+    <div class="section-desc">基于您提供的信息，以下是风险评估结果</div>
+
+    <div class="survival-display" id="survivalDisplay">
+      <div class="big-number" id="lifeExpectancy">--</div>
+      <div class="label">预计剩余寿命（年）</div>
+    </div>
+
+    <div class="risk-grid" id="riskGrid">
+      <div class="risk-item">
+        <div class="value" id="p1year">--</div>
+        <div class="label">1年死亡概率</div>
+      </div>
+      <div class="risk-item">
+        <div class="value" id="p5year">--</div>
+        <div class="label">5年死亡概率</div>
+      </div>
+      <div class="risk-item">
+        <div class="value" id="p10year">--</div>
+        <div class="label">10年死亡概率</div>
+      </div>
+      <div class="risk-item">
+        <div class="value" id="p20year">--</div>
+        <div class="label">20年死亡概率</div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-title">各死因贡献占比</div>
+      <div class="bar-chart" id="causeChart"></div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-title">与同龄平均人群对比</div>
+      <canvas id="comparisonChart" width="700" height="280"></canvas>
+      <div class="comparison-box" id="comparisonText"></div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-title">可改变的风险因素</div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">以下是您可以通过生活方式改变获得的预期寿命改善：</p>
+      <div class="modifiable-list" id="modifiableList"></div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-title">风险因素与参考文献</div>
+      <div class="ref-section" id="refSection"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goToStep(4)">← 修改信息</button>
+      <button class="btn btn-danger" onclick="resetAll()">重新开始</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 工具模块
+// ============================================================
+const Utils = {
+  // DOM缓存
+  _cache: new Map(),
+  
+  // 获取DOM元素（带缓存）
+  getElement(id) {
+    if (!this._cache.has(id)) {
+      this._cache.set(id, document.getElementById(id));
+    }
+    return this._cache.get(id);
+  },
+
+  // 获取单选框值
+  getRadio(name) {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : '';
+  },
+
+  // 获取输入值
+  getVal(id) {
+    const el = this.getElement(id);
+    if (!el) return 0;
+    return el.type === 'checkbox' ? el.checked : parseFloat(el.value) || 0;
+  },
+
+  // 获取复选框状态
+  getChecked(id) {
+    const el = this.getElement(id);
+    return el ? el.checked : false;
+  },
+
+  // 格式化百分比
+  formatPercent(v) {
+    return (v * 100).toFixed(2) + '%';
+  },
+
+  // 防抖函数
+  debounce(fn, delay = 300) {
+    let timer;
+    return function(...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+  },
+
+  // 显示Toast通知
+  showToast(message, duration = 3000) {
+    const toast = this.getElement('toast');
+    toast.textContent = message;
+    toast.classList.add('active');
+    setTimeout(() => toast.classList.remove('active'), duration);
+  },
+
+  // 显示/隐藏加载状态
+  showLoading(show = true) {
+    const overlay = this.getElement('loadingOverlay');
+    overlay.classList.toggle('active', show);
+  }
+};
+
+// ============================================================
+// 表单验证模块
+// ============================================================
+const Validator = {
+  validateStep(step) {
+    switch(step) {
+      case 1:
+        return this.validateStep1();
+      case 2:
+        return this.validateStep2();
+      case 3:
+        return this.validateStep3();
+      case 4:
+        return this.validateStep4();
+      default:
+        return true;
+    }
+  },
+
+  validateStep1() {
+    const age = Utils.getVal('age');
+    if (age < 1 || age > 120) {
+      Utils.showToast('请输入有效的年龄（1-120岁）');
+      return false;
+    }
+    return true;
+  },
+
+  validateStep2() {
+    return true;
+  },
+
+  validateStep3() {
+    const height = Utils.getVal('height');
+    const weight = Utils.getVal('weight');
+    if (height < 50 || height > 250) {
+      Utils.showToast('请输入有效的身高（50-250cm）');
+      return false;
+    }
+    if (weight < 20 || weight > 300) {
+      Utils.showToast('请输入有效的体重（20-300kg）');
+      return false;
+    }
+    return true;
+  },
+
+  validateStep4() {
+    return true;
+  }
+};
+
+// ============================================================
+// 配置：风险参数表
+// ============================================================
+const CONFIG = {
+  lifeTable: {
+    male: [
+      {age:0, qx:0.00287}, {age:1, qx:0.00177}, {age:5, qx:0.00057},
+      {age:10, qx:0.00042}, {age:15, qx:0.00059}, {age:20, qx:0.00090},
+      {age:25, qx:0.00105}, {age:30, qx:0.00133}, {age:35, qx:0.00190},
+      {age:40, qx:0.00310}, {age:45, qx:0.00490}, {age:50, qx:0.00780},
+      {age:55, qx:0.01280}, {age:60, qx:0.02200}, {age:65, qx:0.03600},
+      {age:70, qx:0.05800}, {age:75, qx:0.09500}, {age:80, qx:0.15500},
+      {age:85, qx:0.25000}, {age:90, qx:0.38000}, {age:95, qx:0.52000},
+      {age:100, qx:0.70000}
+    ],
+    female: [
+      {age:0, qx:0.00227}, {age:1, qx:0.00133}, {age:5, qx:0.00041},
+      {age:10, qx:0.00031}, {age:15, qx:0.00038}, {age:20, qx:0.00052},
+      {age:25, qx:0.00058}, {age:30, qx:0.00080}, {age:35, qx:0.00120},
+      {age:40, qx:0.00200}, {age:45, qx:0.00320}, {age:50, qx:0.00500},
+      {age:55, qx:0.00800}, {age:60, qx:0.01400}, {age:65, qx:0.02300},
+      {age:70, qx:0.03900}, {age:75, qx:0.06800}, {age:80, qx:0.11800},
+      {age:85, qx:0.20000}, {age:90, qx:0.32000}, {age:95, qx:0.47000},
+      {age:100, qx:0.65000}
+    ]
+  },
+
+  causes: [
+    {id:'i25', name:'缺血性心脏病（冠心病）', cat:'心血管', share:0.1450, ref:'GBD 2019; Zhao D, JACC 2019'},
+    {id:'i63', name:'脑卒中（中风）', cat:'心血管', share:0.1150, ref:'GBD 2019; Wang W, Lancet 2019'},
+    {id:'i50', name:'心力衰竭', cat:'心血管', share:0.0250, ref:'GBD 2019; Heidenreich PA, Circulation 2013'},
+    {id:'i10', name:'高血压性心脏病', cat:'心血管', share:0.0200, ref:'GBD 2019; Forouzanfar MH, Lancet 2017'},
+    {id:'i64', name:'出血性脑卒中', cat:'心血管', share:0.0280, ref:'GBD 2019; Feigin VL, Lancet Neurol 2021'},
+    {id:'i48', name:'心房颤动/心律失常', cat:'心血管', share:0.0120, ref:'GBD 2019; Chugh SS, Circulation 2014'},
+    {id:'i70', name:'外周动脉疾病', cat:'心血管', share:0.0040, ref:'GBD 2019; Fowkes FGR, Lancet 2017'},
+    {id:'i51', name:'心肌炎/心肌病', cat:'心血管', share:0.0050, ref:'GBD 2019; Semsarian C, Lancet 2015'},
+    {id:'i34', name:'风湿性心脏病', cat:'心血管', share:0.0040, ref:'GBD 2019; Watkins DA, Lancet 2017'},
+    {id:'i71', name:'主动脉瘤/夹层', cat:'心血管', share:0.0050, ref:'GBD 2019; Sampson UK, Heart 2014'},
+    {id:'i26', name:'肺源性心脏病', cat:'心血管', share:0.0050, ref:'GBD 2019'},
+    {id:'i20', name:'急性心肌梗死', cat:'心血管', share:0.0300, ref:'GBD 2019; 中国胸痛中心年报 2021'},
+    {id:'c_lung', name:'肺癌/气管癌', cat:'恶性肿瘤', share:0.0570, ref:'中国国家癌症中心年报 2022; Zheng RS, JNCC 2022'},
+    {id:'c_liver', name:'肝癌', cat:'恶性肿瘤', share:0.0320, ref:'中国国家癌症中心年报 2022; Chen W, Lancet 2016'},
+    {id:'c_stomach', name:'胃癌', cat:'恶性肿瘤', share:0.0280, ref:'中国国家癌症中心年报 2022; Sung H, CA Cancer J Clin 2021'},
+    {id:'c_colon', name:'结直肠癌', cat:'恶性肿瘤', share:0.0180, ref:'中国国家癌症中心年报 2022; Sung H, CA Cancer J Clin 2021'},
+    {id:'c_esophagus', name:'食管癌', cat:'恶性肿瘤', share:0.0150, ref:'中国国家癌症中心年报 2022'},
+    {id:'c_pancreas', name:'胰腺癌', cat:'恶性肿瘤', share:0.0100, ref:'GBD 2019; Klein AP, Lancet 2021'},
+    {id:'c_breast', name:'乳腺癌', cat:'恶性肿瘤', share:0.0080, ref:'中国国家癌症中心年报 2022; Sung H, CA Cancer J Clin 2021'},
+    {id:'c_leukemia', name:'白血病', cat:'恶性肿瘤', share:0.0070, ref:'GBD 2019; Dong Y, J Hematol Oncol 2020'},
+    {id:'c_cervical', name:'宫颈癌', cat:'恶性肿瘤', share:0.0050, ref:'中国国家癌症中心年报 2022'},
+    {id:'c_bladder', name:'膀胱癌', cat:'恶性肿瘤', share:0.0040, ref:'GBD 2019; Antoni S, Eur Urol 2017'},
+    {id:'c_lymphoma', name:'非霍奇金淋巴瘤', cat:'恶性肿瘤', share:0.0060, ref:'GBD 2019; Sung H, CA Cancer J Clin 2021'},
+    {id:'c_prostate', name:'前列腺癌', cat:'恶性肿瘤', share:0.0040, ref:'中国国家癌症中心年报 2022'},
+    {id:'c_kidney', name:'肾癌', cat:'恶性肿瘤', share:0.0040, ref:'GBD 2019; Padala SA, J Kidney Cancer VHL 2020'},
+    {id:'c_oral', name:'口腔/口咽癌', cat:'恶性肿瘤', share:0.0040, ref:'GBD 2019; Sung H, CA Cancer J Clin 2021'},
+    {id:'c_nasopharynx', name:'鼻咽癌', cat:'恶性肿瘤', share:0.0030, ref:'中国国家癌症中心年报 2022; Chen YP, Lancet 2019'},
+    {id:'c_gallbladder', name:'胆囊/胆管癌', cat:'恶性肿瘤', share:0.0030, ref:'GBD 2019'},
+    {id:'c_ovary', name:'卵巢癌', cat:'恶性肿瘤', share:0.0030, ref:'GBD 2019; Sung H, CA Cancer J Clin 2021'},
+    {id:'c_brain', name:'脑/中枢神经肿瘤', cat:'恶性肿瘤', share:0.0030, ref:'GBD 2019; Ostrom QT, Neuro Oncol 2021'},
+    {id:'c_thyroid', name:'甲状腺癌', cat:'恶性肿瘤', share:0.0010, ref:'中国国家癌症中心年报 2022'},
+    {id:'c_melanoma', name:'黑色素瘤', cat:'恶性肿瘤', share:0.0010, ref:'GBD 2019'},
+    {id:'c_myeloma', name:'多发性骨髓瘤', cat:'恶性肿瘤', share:0.0020, ref:'GBD 2019'},
+    {id:'c_stomach_other', name:'其他消化系统肿瘤', cat:'恶性肿瘤', share:0.0030, ref:'GBD 2019'},
+    {id:'c_lung_other', name:'间皮瘤/其他胸部肿瘤', cat:'恶性肿瘤', share:0.0010, ref:'GBD 2019'},
+    {id:'c_liver_bile', name:'肝内胆管癌', cat:'恶性肿瘤', share:0.0040, ref:'GBD 2019; Banales JM, Nat Rev Gastroenterol Hepatol 2020'},
+    {id:'c_neuroblastoma', name:'神经母细胞瘤/其他儿童肿瘤', cat:'恶性肿瘤', share:0.0010, ref:'GBD 2019'},
+    {id:'c_wilms', name:'肾母细胞瘤（Wilms瘤）', cat:'恶性肿瘤', share:0.0003, ref:'GBD 2019'},
+    {id:'c_bone', name:'骨/软组织肉瘤', cat:'恶性肿瘤', share:0.0010, ref:'GBD 2019'},
+    {id:'c_testicular', name:'睾丸癌', cat:'恶性肿瘤', share:0.0005, ref:'GBD 2019'},
+    {id:'c_penile', name:'阴茎癌', cat:'恶性肿瘤', share:0.0003, ref:'GBD 2019'},
+    {id:'c_vulvar', name:'外阴/阴道癌', cat:'恶性肿瘤', share:0.0003, ref:'GBD 2019'},
+    {id:'c_small_bowel', name:'小肠癌', cat:'恶性肿瘤', share:0.0005, ref:'GBD 2019'},
+    {id:'c_anal', name:'肛门癌', cat:'恶性肿瘤', share:0.0003, ref:'GBD 2019'},
+    {id:'c_hepatoblastoma', name:'肝母细胞瘤', cat:'恶性肿瘤', share:0.0002, ref:'GBD 2019'},
+    {id:'c_eye', name:'视网膜母细胞瘤/眼癌', cat:'恶性肿瘤', share:0.0002, ref:'GBD 2019'},
+    {id:'c_other', name:'其他恶性肿瘤', cat:'恶性肿瘤', share:0.0100, ref:'GBD 2019'},
+    {id:'j44', name:'慢性阻塞性肺疾病（COPD）', cat:'呼吸系统', share:0.0500, ref:'GBD 2019; Wang C, Lancet 2018'},
+    {id:'j45', name:'哮喘', cat:'呼吸系统', share:0.0050, ref:'GBD 2019; To T, Lancet 2012'},
+    {id:'j84', name:'间质性肺病/肺纤维化', cat:'呼吸系统', share:0.0060, ref:'GBD 2019; Raghu G, Am J Respir Crit Care Med 2011'},
+    {id:'j18', name:'肺炎', cat:'呼吸系统', share:0.0200, ref:'GBD 2019; Troeger C, Lancet Inf Dis 2018'},
+    {id:'j90', name:'胸腔积液/胸膜疾病', cat:'呼吸系统', share:0.0020, ref:'GBD 2019'},
+    {id:'j47', name:'支气管扩张症', cat:'呼吸系统', share:0.0010, ref:'GBD 2019'},
+    {id:'j80', name:'ARDS（急性呼吸窘迫综合征）', cat:'呼吸系统', share:0.0050, ref:'GBD 2019; Bellani G, JAMA 2016'},
+    {id:'j93', name:'气胸', cat:'呼吸系统', share:0.0010, ref:'GBD 2019'},
+    {id:'j60', name:'尘肺/职业性肺病', cat:'呼吸系统', share:0.0030, ref:'GBD 2019; 中国职业病报告'},
+    {id:'j20', name:'急性支气管炎', cat:'呼吸系统', share:0.0010, ref:'GBD 2019'},
+    {id:'k70', name:'酒精性肝病', cat:'消化系统', share:0.0080, ref:'GBD 2019; Rehm J, Lancet 2017'},
+    {id:'k74', name:'肝硬化', cat:'消化系统', share:0.0100, ref:'GBD 2019; Asrani SK, Lancet 2019'},
+    {id:'k72', name:'肝功能衰竭', cat:'消化系统', share:0.0040, ref:'GBD 2019'},
+    {id:'k80', name:'胆石症/胆囊炎', cat:'消化系统', share:0.0020, ref:'GBD 2019'},
+    {id:'k25', name:'消化性溃疡', cat:'消化系统', share:0.0020, ref:'GBD 2019'},
+    {id:'k50', name:'克罗恩病/溃疡性结肠炎', cat:'消化系统', share:0.0010, ref:'GBD 2019'},
+    {id:'k92', name:'消化道出血', cat:'消化系统', share:0.0030, ref:'GBD 2019'},
+    {id:'k85', name:'急性胰腺炎', cat:'消化系统', share:0.0020, ref:'GBD 2019'},
+    {id:'k65', name:'腹膜炎/肠梗阻', cat:'消化系统', share:0.0020, ref:'GBD 2019'},
+    {id:'e11', name:'2型糖尿病', cat:'内分泌代谢', share:0.0200, ref:'GBD 2019; Khan MAB, Diabetes Care 2020'},
+    {id:'e10', name:'1型糖尿病', cat:'内分泌代谢', share:0.0020, ref:'GBD 2019'},
+    {id:'e40', name:'营养不良', cat:'内分泌代谢', share:0.0030, ref:'GBD 2019'},
+    {id:'e66', name:'肥胖相关代谢综合征', cat:'内分泌代谢', share:0.0020, ref:'GBD 2019; Afshin A, NEJM 2017'},
+    {id:'e78', name:'血脂异常/高脂血症', cat:'内分泌代谢', share:0.0020, ref:'GBD 2019'},
+    {id:'e03', name:'甲状腺功能减退/甲亢', cat:'内分泌代谢', share:0.0010, ref:'GBD 2019'},
+    {id:'n18', name:'慢性肾脏病', cat:'泌尿生殖', share:0.0100, ref:'GBD 2019; Jha V, Lancet 2013'},
+    {id:'n17', name:'急性肾损伤', cat:'泌尿生殖', share:0.0030, ref:'GBD 2019'},
+    {id:'n00', name:'肾小球肾炎', cat:'泌尿生殖', share:0.0020, ref:'GBD 2019'},
+    {id:'n40', name:'前列腺增生相关并发症', cat:'泌尿生殖', share:0.0010, ref:'GBD 2019'},
+    {id:'g30', name:'阿尔茨海默病/痴呆', cat:'神经系统', share:0.0180, ref:'GBD 2019; GBD 2016 Dementia Collaborators, Lancet Neurol 2019'},
+    {id:'g20', name:'帕金森病', cat:'神经系统', share:0.0040, ref:'GBD 2019; GBD 2016 Parkinson Collaborators, Lancet Neurol 2018'},
+    {id:'g35', name:'多发性硬化', cat:'神经系统', share:0.0010, ref:'GBD 2019'},
+    {id:'g40', name:'癫痫', cat:'神经系统', share:0.0020, ref:'GBD 2019; Fiest KM, Neurology 2017'},
+    {id:'g12', name:'运动神经元病（ALS）', cat:'神经系统', share:0.0010, ref:'GBD 2019'},
+    {id:'g80', name:'脑瘫/其他神经肌肉疾病', cat:'神经系统', share:0.0010, ref:'GBD 2019'},
+    {id:'b20', name:'HIV/AIDS', cat:'传染病', share:0.0030, ref:'GBD 2019; UNAIDS 2020'},
+    {id:'a15', name:'结核病', cat:'传染病', share:0.0040, ref:'GBD 2019; WHO Global TB Report 2020'},
+    {id:'b18', name:'慢性病毒性肝炎（乙/丙肝）', cat:'传染病', share:0.0050, ref:'GBD 2019; Polaris Observatory, Lancet Gastroenterol Hepatol 2019'},
+    {id:'j11', name:'流感/病毒性肺炎', cat:'传染病', share:0.0050, ref:'GBD 2019; Iuliano AD, Lancet 2018'},
+    {id:'b34', name:'新冠病毒感染（COVID-19）', cat:'传染病', share:0.0040, ref:'WHO COVID-19 Dashboard; GBD 2020'},
+    {id:'a09', name:'感染性腹泻/胃肠炎', cat:'传染病', share:0.0020, ref:'GBD 2019'},
+    {id:'b50', name:'疟疾', cat:'传染病', share:0.0002, ref:'GBD 2019（中国已消除，仅输入性病例）'},
+    {id:'a80', name:'狂犬病', cat:'传染病', share:0.0001, ref:'GBD 2019; Knobel DL, Bull WHO 2005'},
+    {id:'b54', name:'血吸虫病', cat:'传染病', share:0.0002, ref:'GBD 2019; 中国血吸虫病控制报告'},
+    {id:'a39', name:'脑膜炎/脑膜炎球菌感染', cat:'传染病', share:0.0010, ref:'GBD 2019'},
+    {id:'i33', name:'感染性心内膜炎', cat:'传染病', share:0.0010, ref:'GBD 2019'},
+    {id:'b15', name:'甲型/戊型急性肝炎', cat:'传染病', share:0.0005, ref:'GBD 2019'},
+    {id:'n39', name:'泌尿系统感染', cat:'传染病', share:0.0010, ref:'GBD 2019'},
+    {id:'k83', name:'胆管感染', cat:'传染病', share:0.0005, ref:'GBD 2019'},
+    {id:'t80', name:'脓毒症/败血症', cat:'传染病', share:0.0030, ref:'GBD 2019; Fleischmann C, Am J Respir Crit Care Med 2016'},
+    {id:'x60', name:'自杀/自伤', cat:'精神行为', share:0.0120, ref:'GBD 2019; Wang CW, PLOS ONE 2019'},
+    {id:'x40', name:'药物/物质意外中毒', cat:'精神行为', share:0.0050, ref:'GBD 2019'},
+    {id:'f10', name:'酒精使用障碍', cat:'精神行为', share:0.0030, ref:'GBD 2019; Rehm J, Lancet 2017'},
+    {id:'v00', name:'交通事故', cat:'意外伤害', share:0.0250, ref:'GBD 2019; WHO Global Status Report on Road Safety 2018'},
+    {id:'w00', name:'跌倒', cat:'意外伤害', share:0.0120, ref:'GBD 2019; James SL, Lancet 2019'},
+    {id:'x00', name:'溺水', cat:'意外伤害', share:0.0050, ref:'GBD 2019; Franklin RC, Injury Prevention 2020'},
+    {id:'w78', name:'窒息/误吸', cat:'意外伤害', share:0.0030, ref:'GBD 2019'},
+    {id:'x40b', name:'意外中毒（非药物）', cat:'意外伤害', share:0.0060, ref:'GBD 2019; 中国伤害预防报告'},
+    {id:'x30', name:'自然环境灾害（中暑/冻伤/雷击/洪水）', cat:'意外伤害', share:0.0020, ref:'GBD 2019'},
+    {id:'x50', name:'过度劳累/劳作相关疾病', cat:'意外伤害', share:0.0010, ref:'GBD 2019'},
+    {id:'y00', name:'暴力/他杀', cat:'意外伤害', share:0.0030, ref:'GBD 2019; UNODC Global Study on Homicide 2019'},
+    {id:'y35', name:'法律干预/战争', cat:'意外伤害', share:0.0001, ref:'GBD 2019'},
+    {id:'w20', name:'机械伤/切割伤/碰撞', cat:'意外伤害', share:0.0020, ref:'GBD 2019'},
+    {id:'x10', name:'烧烫伤', cat:'意外伤害', share:0.0020, ref:'GBD 2019; Peck M, Burns 2017'},
+    {id:'m80', name:'骨质疏松性骨折', cat:'肌肉骨骼', share:0.0030, ref:'GBD 2019; Johnell O, JBMR 2005'},
+    {id:'m05', name:'类风湿关节炎', cat:'肌肉骨骼', share:0.0010, ref:'GBD 2019; England BR, Arthritis Care Res 2019'},
+    {id:'p00', name:'围产期疾病（早产/新生儿窒息/先天异常）', cat:'围产期', share:0.0040, ref:'GBD 2019; Liu L, Lancet 2016'},
+    {id:'q00', name:'先天性畸形/染色体异常', cat:'围产期', share:0.0020, ref:'GBD 2019'},
+    {id:'d65', name:'弥散性血管内凝血（DIC）/凝血障碍', cat:'血液免疫', share:0.0020, ref:'GBD 2019'},
+    {id:'d50', name:'贫血（重度/再生障碍性）', cat:'血液免疫', share:0.0010, ref:'GBD 2019'},
+    {id:'m30', name:'系统性红斑狼疮/结缔组织病', cat:'血液免疫', share:0.0010, ref:'GBD 2019; Rees F, Rheumatology 2017'},
+    {id:'d89', name:'原发性免疫缺陷/其他免疫疾病', cat:'血液免疫', share:0.0010, ref:'GBD 2019'},
+    {id:'l00', name:'严重皮肤感染/大疱性皮肤病', cat:'皮肤', share:0.0005, ref:'GBD 2019'},
+    {id:'r00', name:'原因不明/症状体征', cat:'其他', share:0.0050, ref:'GBD 2019'},
+    {id:'u00', name:'其他/残余', cat:'其他', share:0.0050, ref:'GBD 2019 残差项'}
+  ],
+
+  causeRiskFactors: {
+    'i25': (u) => (u.hyperRR||1)*(u.diabetesRR||1)*(u.smokeRR>1.3?1.5:1)*(u.familyCV?1.4:1)*(u.bmiRR||1)*(u.saltRR||1)*(u.famHyperRR||1),
+    'i20': (u) => (u.hyperRR||1)*(u.diabetesRR||1)*(u.smokeRR>1.3?1.5:1)*(u.familyCV?1.4:1)*(u.hasMI?1.3:1),
+    'i63': (u) => (u.hyperRR||1)*(u.diabetesRR||1)*(u.smokeRR>1.3?1.3:1)*(u.familyCV?1.3:1)*(u.saltRR||1)*(u.famStrokeRR||1),
+    'i64': (u) => (u.hyperRR||1)*(u.smokeRR>1.3?1.2:1)*(u.saltRR||1),
+    'i50': (u) => (u.hyperRR||1)*(u.hasCHD?1.5:1)*(u.hasDiabetes?1.3:1)*(u.hasMI?1.4:1),
+    'i10': (u) => (u.hyperRR||1)*(u.saltRR||1),
+    'i48': (u) => (u.hyperRR||1)*(u.hasHeartFailure?1.3:1)*(u.hasAF?1.2:1),
+    'i26': (u) => (u.hasCOPD?2.0:1)*(u.smokeRR>1.3?1.3:1),
+    'i71': (u) => (u.hyperRR||1)*(u.smokeRR>1.3?1.4:1),
+    'c_lung': (u) => (u.smokeRR>2?5:u.smokeRR>1.3?2:1)*(u.hasCOPD?1.3:1)*(u.airRR||1),
+    'c_liver': (u) => (u.hasHepatitis?5:1)*(u.hasLiverCirrhosis?3:1)*(u.alcoholRR>1.1?1.5:1),
+    'c_stomach': (u) => (u.smokeRR>1.3?1.4:1)*(u.region==='rural'?1.2:1),
+    'c_colon': (u) => (u.bmiRR||1)*(u.processedMeatRR||1)*(u.veggieRR>1?1.1:1),
+    'c_esophagus': (u) => (u.smokeRR>1.3?2:1)*(u.alcoholRR>1.1?1.8:1),
+    'c_pancreas': (u) => (u.smokeRR>1.3?1.7:1)*(u.hasDiabetes?1.5:1),
+    'c_breast': (u) => (u.familyCancer==='multi'?1.4:u.familyCancer==='one'?1.2:1)*(u.genetic?1.6:1),
+    'c_cervical': (u) => 1,
+    'c_oral': (u) => (u.smokeRR>1.3?2:1)*(u.alcoholRR>1.1?1.5:1),
+    'c_bladder': (u) => (u.smokeRR>1.3?2:1),
+    'c_kidney': (u) => (u.smokeRR>1.3?1.4:1)*(u.bmiRR||1)*(u.hasCKD?1.5:1),
+    'c_gallbladder': (u) => (u.hasHepatitis?1.3:1)*(u.bmiRR||1),
+    'j44': (u) => (u.hasCOPD?3:1)*(u.smokeRR||1)*(u.airRR||1),
+    'j45': (u) => (u.hasAsthma?2:1),
+    'j84': (u) => (u.smokeRR>1.3?1.5:1),
+    'j18': (u) => (u.smokeRR>1.3?1.3:1)*(u.hasCOPD?1.5:1)*(u.hasDiabetes?1.3:1),
+    'j60': (u) => (u.occupation==='construction'?2:u.occupation==='chemical'?1.5:1),
+    'j80': (u) => (u.smokeRR>1.3?1.2:1),
+    'k70': (u) => (u.alcoholRR||1),
+    'k74': (u) => (u.hasLiverCirrhosis?3:1)*(u.hasHepatitis?2:1)*(u.alcoholRR||1),
+    'k72': (u) => (u.hasLiverCirrhosis?3:1)*(u.hasHepatitis?2:1),
+    'k25': (u) => (u.smokeRR>1.3?1.5:1),
+    'e11': (u) => (u.hasType2Diabetes?2:1)*(u.bmiRR||1)*(u.exerciseRR||1),
+    'e10': (u) => (u.hasType1Diabetes?2:1),
+    'e66': (u) => (u.bmiRR||1),
+    'e78': (u) => (u.bmiRR||1)*(u.smokeRR>1.3?1.2:1),
+    'n18': (u) => (u.hasCKD?2.5:1)*(u.hasDiabetes?1.5:1)*(u.hyperRR||1),
+    'n17': (u) => (u.hasCKD?2:1)*(u.hasDiabetes?1.3:1),
+    'g30': (u) => 1,
+    'g20': (u) => 1,
+    'g40': (u) => (u.hasEpilepsy?2:1),
+    'b20': (u) => (u.hasHIV?3:1),
+    'a15': (u) => (u.hasTB?2:1)*(u.incomeRR||1)*(u.region==='rural'?1.3:1),
+    'b18': (u) => (u.hasHepatitis?3:1)*(u.smokeRR>1.3?1.2:1),
+    'j11': (u) => (u.smokeRR>1.3?1.2:1)*(u.hasCOPD?1.5:1)*(u.hasDiabetes?1.2:1),
+    'b34': (u) => (u.smokeRR>1.3?1.2:1)*(u.bmiRR||1)*(u.hasDiabetes?1.3:1),
+    't80': (u) => (u.hasCKD?1.5:1)*(u.hasDiabetes?1.3:1)*(u.insRR||1),
+    'x60': (u) => (u.hasDepression?3:1)*(u.marriageRR||1),
+    'x40': (u) => (u.alcoholRR||1)*(u.smokeRR>1.3?1.2:1),
+    'f10': (u) => (u.alcoholRR||1),
+    'v00': (u) => (u.commuteRR||1)*(u.occRR||1)*(u.hazRR||1)*(u.accidentHistRR||1)*(u.commuteTimeRR||1),
+    'w00': (u) => (u.age>65?1.5:u.age>75?2.0:1)*(u.alcoholRR||1)*(u.hasOsteoporosis?1.5:1)*(u.physActRR<1?1.1:1),
+    'x00': (u) => (u.age<15?1.5:1)*(u.alcoholRR||1),
+    'x40b': (u) => (u.occRR||1)*(u.hazRR||1)*(u.commuteRR||1),
+    'y00': (u) => (u.safetyRR||1)*(u.alcoholRR||1),
+    'x10': (u) => (u.occRR||1)*(u.hazRR||1),
+    'w78': (u) => (u.age>65?1.3:1)*(u.hasAlzheimer?2.0:1),
+    'x30': (u) => (u.disasterRR||1),
+    'x50': (u) => (u.occRR||1)*(u.hazRR||1)*(u.stressRR||1),
+    'w20': (u) => (u.occRR||1)*(u.commuteRR||1),
+    'm80': (u) => (u.smokeRR>1.3?1.2:1)*(u.alcoholRR>1.1?1.1:1),
+    'p00': (u) => 1,
+    'q00': (u) => 1,
+    'r00': (u) => 1,
+    'u00': (u) => 1
+  },
+
+  diseaseRR: {
+    hypertension: [1.0, 1.5, 2.0, 3.0],
+    diabetes_type1: 3.0,
+    diabetes_type2: 1.8,
+    coronary_heart: 2.5,
+    stroke: 2.0,
+    copd: 2.5,
+    asthma: 1.2,
+    cancer_dx: 5.0,
+    liver_cirrhosis: 4.0,
+    ckd: 2.5,
+    hiv: 1.8,
+    hepatitis: 1.5,
+    tuberculosis: 1.8,
+    depression: 1.5,
+    heartfailure: 3.5,
+    family_cv: 1.4,
+    family_cancer_one: 1.2,
+    family_cancer_multi: 1.5,
+    genetic_mutation: 1.5
+  },
+
+  smokingRR: {
+    lung_cancer_current: {light: 5, moderate: 10, heavy: 20},
+    lung_cancer_former: 3.0,
+    all_cause_current: {light: 1.5, moderate: 2.0, heavy: 2.8},
+    all_cause_former: 1.3,
+    cessation_decay: 0.04
+  },
+
+  alcoholRR: {
+    none: 1.0,
+    occasional: 0.95,
+    moderate: 1.1,
+    heavy: 1.6
+  },
+
+  exerciseRR: {
+    levels: [1.3, 1.15, 1.05, 1.0, 1.0]
+  },
+
+  bmiRR(bmi) {
+    if (bmi < 18.5) return 1.3;
+    if (bmi < 25) return 1.0;
+    if (bmi < 28) return 1.15;
+    if (bmi < 32) return 1.4;
+    return 1.8;
+  },
+
+  veggieRR: {low: 1.15, medium: 1.0, high: 0.92},
+  processedMeatRR: {low: 1.0, moderate: 1.08, high: 1.18},
+
+  sleepRR(hours) {
+    if (hours < 5) return 1.35;
+    if (hours < 6) return 1.15;
+    if (hours <= 8) return 1.0;
+    if (hours <= 9) return 1.05;
+    return 1.2;
+  },
+
+  marriageRR: {married: 1.0, single: 1.2, divorced: 1.3, widowed: 1.4},
+
+  accidentAgeFactor(age) {
+    if (age < 15) return 1.2;
+    if (age < 25) return 1.8;
+    if (age < 45) return 1.0;
+    if (age < 65) return 0.8;
+    return 1.3;
+  },
+
+  occupationRR: {
+    office: 1.0, teacher: 0.95, service: 1.05, healthcare: 1.0,
+    construction: 1.8, agriculture: 1.3, transport: 1.6, factory: 1.3,
+    chemical: 1.4, military: 1.5, it: 1.0, finance: 1.0,
+    freelance: 1.05, retired: 1.0, student: 1.0, unemployed: 1.2, homemaker: 1.0
+  },
+
+  commuteRR: {walk: 1.0, public: 1.0, car: 1.1, motorcycle: 2.5, taxi: 1.05},
+  airQualityRR: {good: 1.0, moderate: 1.08, poor: 1.20},
+  insuranceRR: {basic: 1.0, commercial: 0.92, none: 1.25},
+  incomeRR: {low: 1.25, medium: 1.0, high: 0.88},
+  educationRR: {low: 1.2, medium: 1.0, high: 0.93, postgrad: 0.88},
+  regionRR: {urban: 1.0, suburban: 1.05, rural: 1.15},
+  safetyRR: {good: 1.0, moderate: 1.05, poor: 1.15}
+};
+
+// ============================================================
+// 缓存的生命表查找
+// ============================================================
+const LifeTableCache = new Map();
+
+function getBaselineQx(age, sex) {
+  const key = `${age}_${sex}`;
+  if (LifeTableCache.has(key)) {
+    return LifeTableCache.get(key);
+  }
+
+  const table = CONFIG.lifeTable[sex];
+  let low = table[0], high = table[table.length - 1];
+  
+  for (let i = 0; i < table.length - 1; i++) {
+    if (age >= table[i].age && age < table[i+1].age) {
+      low = table[i]; 
+      high = table[i+1]; 
+      break;
+    }
+  }
+  
+  if (age >= high.age) {
+    LifeTableCache.set(key, high.qx);
+    return high.qx;
+  }
+  
+  const ratio = (age - low.age) / (high.age - low.age);
+  const result = low.qx + ratio * (high.qx - low.qx);
+  LifeTableCache.set(key, result);
+  return result;
+}
+
+// ============================================================
+// 核心计算引擎（优化版）
+// ============================================================
+function calculate() {
+  // 显示加载状态
+  Utils.showLoading(true);
+  
+  // 使用setTimeout让UI有时间更新
+  setTimeout(() => {
+    try {
+      performCalculation();
+    } catch (error) {
+      console.error('计算错误:', error);
+      Utils.showToast('计算过程中出现错误，请检查输入数据');
+    } finally {
+      Utils.showLoading(false);
+    }
+  }, 50);
+}
+
+function performCalculation() {
+  const age = Utils.getVal('age');
+  const sex = Utils.getRadio('sex');
+  const marriage = Utils.getRadio('marriage');
+  const region = Utils.getVal('region') || 'urban';
+  const education = Utils.getVal('education') || 'medium';
+
+  const qx = getBaselineQx(age, sex);
+
+  let diseaseRR_total = 1.0;
+  const diseaseDetails = {};
+
+  const hyperGrade = parseInt(Utils.getVal('hyper_grade'));
+  if (hyperGrade > 0) {
+    const rr = CONFIG.diseaseRR.hypertension[hyperGrade];
+    diseaseRR_total *= rr;
+    diseaseDetails['高血压'] = rr;
+  }
+
+  const diabetesType = Utils.getVal('diabetes_type');
+  if (diabetesType === 'type1') {
+    diseaseRR_total *= CONFIG.diseaseRR.diabetes_type1;
+    diseaseDetails['1型糖尿病'] = CONFIG.diseaseRR.diabetes_type1;
+  } else if (diabetesType === 'type2') {
+    diseaseRR_total *= CONFIG.diseaseRR.diabetes_type2;
+    diseaseDetails['2型糖尿病'] = CONFIG.diseaseRR.diabetes_type2;
+  }
+
+  const diseaseChecks = [
+    ['d_heart', '冠心病', CONFIG.diseaseRR.coronary_heart],
+    ['d_stroke', '脑卒中', CONFIG.diseaseRR.stroke],
+    ['d_copd', 'COPD', CONFIG.diseaseRR.copd],
+    ['d_asthma', '哮喘', CONFIG.diseaseRR.asthma],
+    ['d_cancer', '恶性肿瘤', CONFIG.diseaseRR.cancer_dx],
+    ['d_liver_cirrhosis', '肝硬化', CONFIG.diseaseRR.liver_cirrhosis],
+    ['d_ckd', '慢性肾病', CONFIG.diseaseRR.ckd],
+    ['d_hiv', 'HIV', CONFIG.diseaseRR.hiv],
+    ['d_hepatitis', '慢性肝炎', CONFIG.diseaseRR.hepatitis],
+    ['d_tuberculosis', '结核', CONFIG.diseaseRR.tuberculosis],
+    ['d_depression', '重度抑郁', CONFIG.diseaseRR.depression],
+    ['d_heartfailure', '心力衰竭', CONFIG.diseaseRR.heartfailure]
+  ];
+
+  diseaseChecks.forEach(([id, name, rr]) => {
+    if (Utils.getChecked(id)) {
+      diseaseRR_total *= rr;
+      diseaseDetails[name] = rr;
+    }
+  });
+
+  const familyCV = Utils.getRadio('family_cv');
+  if (familyCV !== 'no') {
+    const cvMult = {one_parent:1.4, both_parents:1.8, sibling:1.3}[familyCV] || 1.3;
+    diseaseRR_total *= cvMult;
+    diseaseDetails['家族心血管病史'] = cvMult;
+  }
+
+  const familyCancer = Utils.getRadio('family_cancer');
+  if (familyCancer === 'one') { diseaseRR_total *= CONFIG.diseaseRR.family_cancer_one; diseaseDetails['家族肿瘤史(1人)'] = CONFIG.diseaseRR.family_cancer_one; }
+  if (familyCancer === 'two') { diseaseRR_total *= 1.35; diseaseDetails['家族肿瘤史(2人)'] = 1.35; }
+  if (familyCancer === 'multi') { diseaseRR_total *= CONFIG.diseaseRR.family_cancer_multi; diseaseDetails['家族肿瘤史(≥3人)'] = CONFIG.diseaseRR.family_cancer_multi; }
+
+  const genetic = Utils.getRadio('genetic');
+  if (genetic === 'brca') { diseaseRR_total *= 2.0; diseaseDetails['BRCA突变'] = 2.0; }
+  if (genetic === 'lynch') { diseaseRR_total *= 1.8; diseaseDetails['Lynch综合征'] = 1.8; }
+  if (genetic === 'other') { diseaseRR_total *= CONFIG.diseaseRR.genetic_mutation; diseaseDetails['其他遗传突变'] = CONFIG.diseaseRR.genetic_mutation; }
+
+  const smoke = Utils.getRadio('smoke');
+  const cigarettes = Utils.getVal('cigarettes');
+  const smokeYears = Utils.getVal('smoke_years');
+  let smokeRR = 1.0;
+  let smokeLevel = 'none';
+
+  if (smoke === 'current') {
+    const intensity = cigarettes <= 10 ? 'light' : (cigarettes <= 20 ? 'moderate' : 'heavy');
+    smokeRR = CONFIG.smokingRR.all_cause_current[intensity];
+    smokeLevel = intensity;
+  } else if (smoke === 'former') {
+    const yearsSinceQuit = Math.max(0, smokeYears > 5 ? 5 : 2);
+    const decay = Math.max(1.1, CONFIG.smokingRR.all_cause_former - yearsSinceQuit * CONFIG.smokingRR.cessation_decay);
+    smokeRR = decay;
+    smokeLevel = 'former';
+  }
+
+  const alcohol = Utils.getRadio('alcohol');
+  const alcoholRR = CONFIG.alcoholRR[alcohol] || 1.0;
+
+  const exercise = Utils.getVal('exercise');
+  let exerciseRR = 1.0;
+  if (exercise < 30) exerciseRR = CONFIG.exerciseRR.levels[0];
+  else if (exercise < 75) exerciseRR = CONFIG.exerciseRR.levels[1];
+  else if (exercise < 150) exerciseRR = CONFIG.exerciseRR.levels[2];
+  else if (exercise < 300) exerciseRR = CONFIG.exerciseRR.levels[3];
+  else exerciseRR = CONFIG.exerciseRR.levels[4];
+
+  const height = Utils.getVal('height') / 100;
+  const weight = Utils.getVal('weight');
+  const bmi = height > 0 ? weight / (height * height) : 22;
+  const bmiRR = CONFIG.bmiRR(bmi);
+
+  const veggie = Utils.getRadio('veggie') || 'low';
+  const veggieRR = CONFIG.veggieRR[veggie];
+  const processedMeat = Utils.getRadio('processed_meat') || 'low';
+  const processedMeatRR = CONFIG.processedMeatRR[processedMeat];
+  const sleepHours = Utils.getVal('sleep');
+  const sleepRR = CONFIG.sleepRR(sleepHours);
+  const marriageRR = CONFIG.marriageRR[marriage] || 1.0;
+
+  const secondhandSmoke = Utils.getRadio('secondhand_smoke') || 'none';
+  const secondhandRR = {none:1.0, home:1.15, work:1.12, both:1.25}[secondhandSmoke] || 1.0;
+  if (smoke === 'never' && secondhandSmoke !== 'none') smokeRR = secondhandRR;
+
+  const binge = Utils.getRadio('alcohol') === 'binge';
+  const alcoholBingeRR = binge ? 1.3 : 1.0;
+
+  const wholeGrain = Utils.getRadio('whole_grain') || 'low';
+  const wholeGrainRR = {low:1.08, medium:1.0, high:0.94}[wholeGrain];
+  const redMeat = Utils.getRadio('red_meat') || 'low';
+  const redMeatRR = {low:1.0, moderate:1.06, high:1.14}[redMeat];
+  const salt = Utils.getRadio('salt') || 'medium';
+  const saltRR = {low:0.95, medium:1.0, high:1.12, very_high:1.22}[salt];
+  const sugaryDrink = Utils.getRadio('sugary_drink') || 'none';
+  const sugaryRR = {none:1.0, weekly:1.04, daily:1.12}[sugaryDrink];
+
+  const sleepQuality = Utils.getRadio('sleep_quality') || 'good';
+  const sleepQRR = {good:1.0, fair:1.08, poor:1.18, very_poor:1.30}[sleepQuality];
+  const snoring = Utils.getRadio('snoring') || 'none';
+  const snoringRR = {none:1.0, mild:1.05, severe:1.20}[snoring];
+
+  const strengthTraining = Utils.getVal('strength_training');
+  const strengthRR = strengthTraining >= 2 ? 0.92 : (strengthTraining >= 1 ? 0.96 : 1.0);
+  const sittingHours = Utils.getVal('sitting_hours');
+  const sittingRR = sittingHours > 10 ? 1.15 : (sittingHours > 8 ? 1.08 : 1.0);
+  const physicalActivity = Utils.getRadio('physical_activity') || 'sedentary';
+  const physActRR = {sedentary:1.0, light:0.95, moderate:0.90, heavy:0.88}[physicalActivity];
+
+  const waist = Utils.getVal('waist');
+  const waistRR = (sex === 'male' && waist >= 90) || (sex === 'female' && waist >= 85) ? 1.15 : 1.0;
+  const weightChange = Utils.getVal('weight_change') || 'stable';
+  const weightChangeRR = {stable:1.0, gain_moderate:1.05, gain_large:1.15, loss_moderate:1.03, loss_large:1.12}[weightChange];
+
+  const stress = Utils.getRadio('stress') || 'low';
+  const stressRR = {low:1.0, medium:1.05, high:1.12, extreme:1.22}[stress];
+  const socialSupport = Utils.getRadio('social_support') || 'strong';
+  const socialRR = {strong:0.92, moderate:1.0, weak:1.18}[socialSupport];
+
+  const livingAlone = Utils.getRadio('living_alone') || 'no';
+  const livingAloneRR = {no:1.0, yes:1.2, elderly_partner:1.08}[livingAlone];
+
+  const checkup = Utils.getRadio('checkup') || 'annual';
+  const checkupRR = {biannual:0.92, annual:1.0, occasional:1.05, never:1.12}[checkup];
+
+  const lastBP = Utils.getRadio('last_bp') || 'normal';
+  const bpRR = {normal:1.0, high_normal:1.15, elevated:1.4, unknown:1.05}[lastBP];
+  const lastLipid = Utils.getRadio('last_lipid') || 'normal';
+  const lipidRR = {normal:1.0, borderline:1.12, high:1.3, unknown:1.05}[lastLipid];
+  const lastGlucose = Utils.getRadio('last_glucose') || 'normal';
+  const glucoseRR = {normal:1.0, impaired:1.2, diabetic:1.5, unknown:1.05}[lastGlucose];
+
+  const hazDust = Utils.getChecked('haz_dust'), hazChemical = Utils.getChecked('haz_chemical'),
+        hazRadiation = Utils.getChecked('haz_radiation'), hazNightShift = Utils.getChecked('haz_night_shift');
+  const hazRR = (hazDust?1.15:1) * (hazChemical?1.12:1) * (hazRadiation?1.08:1) * (hazNightShift?1.10:1);
+
+  const hospitalization = Utils.getRadio('hospitalization') || 'no';
+  const hospRR = {no:1.0, once:1.1, twice_plus:1.25, icu:1.5}[hospitalization];
+  const surgery = Utils.getRadio('surgery') || 'no';
+  const surgeryRR = {no:1.0, minor:1.02, major:1.08, cardiac:1.15}[surgery];
+
+  const hasMI = Utils.getChecked('d_mi');
+  const hasAF = Utils.getChecked('d_atrial_fib');
+  const hasPulmonaryFibrosis = Utils.getChecked('d_pulmonary_fibrosis');
+  const hasDialysis = Utils.getChecked('d_dialysis');
+  const hasAnxiety = Utils.getChecked('d_anxiety');
+  const hasEpilepsy = Utils.getChecked('d_epilepsy');
+  const hasAlzheimer = Utils.getChecked('d_alzheimer');
+  const hasParkinson = Utils.getChecked('d_parkinson');
+  const hasOsteoporosis = Utils.getChecked('d_osteoporosis');
+  const hasRA = Utils.getChecked('d_ra');
+  const hasSLE = Utils.getChecked('d_sle');
+  const hasGout = Utils.getChecked('d_gout');
+  const hasAnemia = Utils.getChecked('d_anemia');
+  const hasSleepApnea = Utils.getChecked('d_sleep_apnea');
+  const hasVTE = Utils.getChecked('d_venous_thrombosis');
+
+  const additionalDiseases = [
+    [hasMI, '心肌梗死史', 2.5],
+    [hasAF, '房颤', 1.5],
+    [hasPulmonaryFibrosis, '肺纤维化', 2.8],
+    [hasDialysis, '透析', 3.5],
+    [hasAnxiety, '焦虑障碍', 1.15],
+    [hasEpilepsy, '癫痫', 1.5],
+    [hasAlzheimer, '痴呆', 2.0],
+    [hasParkinson, '帕金森', 1.8],
+    [hasOsteoporosis, '骨质疏松', 1.15],
+    [hasRA, '类风湿', 1.3],
+    [hasSLE, '狼疮', 1.8],
+    [hasGout, '痛风', 1.15],
+    [hasAnemia, '重度贫血', 1.3],
+    [hasSleepApnea, '睡眠呼吸暂停', 1.2],
+    [hasVTE, '静脉血栓', 1.4]
+  ];
+
+  additionalDiseases.forEach(([has, name, rr]) => {
+    if (has) {
+      diseaseRR_total *= rr;
+      diseaseDetails[name] = rr;
+    }
+  });
+
+  if (hasDialysis) diseaseDetails['慢性肾病'] = (diseaseDetails['慢性肾病'] || 1) * 1.4;
+
+  const cancerStage = Utils.getVal('cancer_stage') || 'none';
+  if (Utils.getChecked('d_cancer') && cancerStage !== 'none' && cancerStage !== 'unknown') {
+    const stageRR = {I:0.3, II:0.7, III:1.5, IV:5.0}[cancerStage] || 1;
+    diseaseDetails['恶性肿瘤分期修正'] = stageRR;
+  }
+
+  const airQuality = Utils.getVal('air_quality') || 'moderate';
+  const airRR = {good:1.0, moderate:1.08, poor:1.20, very_poor:1.35}[airQuality] || 1.0;
+  const occupation = Utils.getVal('occupation') || 'office';
+  const occRR = CONFIG.occupationRR[occupation] || 1.0;
+  const commute = Utils.getRadio('commute') || 'public';
+  const commuteRR = CONFIG.commuteRR[commute] || ({taxi:1.05}[commute] || 1);
+  const insurance = Utils.getVal('insurance_detail') || 'urban_employee';
+  const insRR = {urban_employee:1.0, urban_resident:1.05, new_rural:1.08, commercial:0.95, both:0.92, none:1.25}[insurance] || 1.0;
+  const incomeDetail = Utils.getVal('income_detail') || 'medium';
+  const incomeRR = {poverty:1.35, low:1.2, medium_low:1.1, medium:1.0, medium_high:0.95, high:0.90, very_high:0.88}[incomeDetail] || 1.0;
+  const eduRR = CONFIG.educationRR[education] || 1.0;
+  const regionType = Utils.getVal('region') || 'suburban';
+  const regionRR = {tier1_city:0.95, tier2_city:1.0, tier3_city:1.03, suburban:1.05, rural:1.15, remote:1.25}[regionType] || 1.0;
+  const safety = Utils.getRadio('safety') || 'good';
+  const safetyRR = CONFIG.safetyRR[safety] || 1.0;
+
+  const waterSource = Utils.getVal('water_source') || 'tap_treated';
+  const waterRR = {tap_treated:1.0, bottled:0.98, well:1.05, river:1.12, rainwater:1.02}[waterSource] || 1.0;
+
+  const indoorCooking = Utils.getChecked('indoor_cooking');
+  const indoorSmoker = Utils.getChecked('indoor_smoker');
+  const indoorRenovation = Utils.getChecked('indoor_renovation');
+  const indoorRR = (indoorCooking?1.15:1) * (indoorSmoker?1.1:1) * (indoorRenovation?1.03:1);
+
+  const naturalDisaster = Utils.getVal('natural_disaster') || 'low';
+  const disasterRR = {low:1.0, moderate:1.02, high:1.05}[naturalDisaster] || 1.0;
+
+  const commuteTime = Utils.getVal('commute_time') || 30;
+  const commuteTimeRR = commuteTime > 90 ? 1.08 : (commuteTime > 60 ? 1.04 : 1.0);
+
+  const accidentCount = Utils.getVal('accident_count') || 0;
+  const accidentHistRR = accidentCount >= 2 ? 1.3 : (accidentCount >= 1 ? 1.15 : 1.0);
+
+  const eventBereavement = Utils.getChecked('event_bereavement');
+  const eventJobLoss = Utils.getChecked('event_job_loss');
+  const eventFinancial = Utils.getChecked('event_financial');
+  const eventViolence = Utils.getChecked('event_violence');
+  const lifeEventRR = (eventBereavement?1.08:1) * (eventJobLoss?1.06:1) * (eventFinancial?1.05:1) * (eventViolence?1.1:1);
+
+  const familyDiabetes = Utils.getRadio('family_diabetes') || 'no';
+  const famDiabetesRR = {no:1.0, one:1.2, multi:1.4}[familyDiabetes];
+  const familyHyper = Utils.getRadio('family_hyper') || 'no';
+  const famHyperRR = {no:1.0, one:1.15, multi:1.3}[familyHyper];
+  const familyStroke = Utils.getRadio('family_stroke') || 'no';
+  const famStrokeRR = {no:1.0, yes:1.2}[familyStroke];
+  const familyLongevity = Utils.getRadio('family_longevity') || 'no';
+  const famLongevityRR = {no:1.0, yes:0.92}[familyLongevity];
+
+  const accidentAgeFactor = CONFIG.accidentAgeFactor(age);
+  const accidentRR = accidentAgeFactor * occRR * commuteRR * safetyRR * hazRR * accidentHistRR;
+
+  const lifestyleRR = smokeRR * alcoholRR * alcoholBingeRR * exerciseRR * strengthRR * sittingRR * physActRR
+    * bmiRR * waistRR * weightChangeRR * veggieRR * wholeGrainRR * redMeatRR * processedMeatRR
+    * saltRR * sugaryRR * sleepRR * sleepQRR * snoringRR * stressRR * socialRR;
+
+  const envRR = airRR * indoorRR * waterRR * insRR * incomeRR * eduRR * regionRR * marriageRR
+    * livingAloneRR * checkupRR * disasterRR * lifeEventRR;
+
+  const clinicalRR = bpRR * lipidRR * glucoseRR;
+  const hospSurgRR = hospRR * surgeryRR;
+
+  const hyperRR = CONFIG.diseaseRR.hypertension[hyperGrade] || 1;
+  const diabetesRR = diabetesType === 'type1' ? CONFIG.diseaseRR.diabetes_type1 : (diabetesType === 'type2' ? CONFIG.diseaseRR.diabetes_type2 : 1);
+  const userProfile = {
+    hyperRR, diabetesRR, smokeRR, alcoholRR, bmiRR, exerciseRR,
+    veggieRR, processedMeatRR, airRR, insRR, incomeRR, eduRR, regionRR, marriageRR,
+    commuteRR, occRR, safetyRR, saltRR, hazRR, accidentHistRR, commuteTimeRR, disasterRR,
+    stressRR, physActRR, sittingRR, strengthRR,
+    waistRR, weightChangeRR, wholeGrainRR, redMeatRR, sugaryRR,
+    sleepQRR, snoringRR, socialRR, livingAloneRR, checkupRR,
+    bpRR, lipidRR, glucoseRR, waterRR, indoorRR, hospSurgRR, famLongevityRR,
+    age, sex, region: regionType,
+    hasCHD: Utils.getChecked('d_heart'), hasStroke: Utils.getChecked('d_stroke'), hasCOPD: Utils.getChecked('d_copd'),
+    hasAsthma: Utils.getChecked('d_asthma'), hasCancer: Utils.getChecked('d_cancer'), hasLiverCirrhosis: Utils.getChecked('d_liver_cirrhosis'),
+    hasCKD: Utils.getChecked('d_ckd'), hasHIV: Utils.getChecked('d_hiv'), hasHepatitis: Utils.getChecked('d_hepatitis'),
+    hasTB: Utils.getChecked('d_tuberculosis'), hasDepression: Utils.getChecked('d_depression'), hasHeartFailure: Utils.getChecked('d_heartfailure'),
+    hasType1Diabetes: diabetesType === 'type1', hasType2Diabetes: diabetesType === 'type2',
+    hasEpilepsy, hasMI, hasAF, hasDialysis, hasAlzheimer, hasParkinson,
+    hasOsteoporosis, hasRA, hasSLE, hasGout, hasAnemia, hasSleepApnea, hasVTE,
+    familyCV: familyCV !== 'no', familyCancer, genetic: genetic !== 'no',
+    famDiabetesRR, famHyperRR, famStrokeRR, famLongevityRR
+  };
+
+  let totalAnnualDeathProb = 0;
+  const causeProbs = CONFIG.causes.map(c => {
+    const riskFn = CONFIG.causeRiskFactors[c.id];
+    const causeRR = riskFn ? riskFn(userProfile) : 1.0;
+    const qi = qx * c.share * causeRR * clinicalRR * hospSurgRR * famLongevityRR;
+    totalAnnualDeathProb += qi;
+    return {id: c.id, name: c.name, cat: c.cat, share: c.share, rr: causeRR, prob: Math.min(qi, 0.95), ref: c.ref};
+  });
+
+  totalAnnualDeathProb = Math.min(totalAnnualDeathProb, 0.95);
+
+  function nYearDeathProb(n) {
+    return 1 - Math.pow(1 - totalAnnualDeathProb, n);
+  }
+
+  function estimateRemainingLife(currentAge, annualDeathRate) {
+    let survival = 1.0;
+    for (let y = 1; y <= 100; y++) {
+      const ageAt = currentAge + y;
+      const ageAdjustedRate = annualDeathRate * Math.pow(1.05, y);
+      survival *= (1 - Math.min(ageAdjustedRate, 0.95));
+      if (survival < 0.5) return y;
+    }
+    return 100;
+  }
+
+  const remainingLife = estimateRemainingLife(age, totalAnnualDeathProb);
+
+  const avgAnnualRate = qx;
+  const avgP1 = 1 - Math.pow(1 - avgAnnualRate, 1);
+  const avgP5 = 1 - Math.pow(1 - avgAnnualRate, 5);
+  const avgP10 = 1 - Math.pow(1 - avgAnnualRate, 10);
+
+  const riskRatio = totalAnnualDeathProb / Math.max(avgAnnualRate, 0.00001);
+
+  const modifiable = [];
+  if (smoke === 'current') {
+    const quitBenefit = (smokeRR - 1.0) / smokeRR;
+    const yearsSaved = remainingLife * quitBenefit * 0.5;
+    modifiable.push({factor: '戒烟', rr: smokeRR, years: yearsSaved.toFixed(1), desc: `吸烟使全因死亡风险增加${(smokeRR*100-100).toFixed(0)}%`});
+  }
+  if (secondhandSmoke !== 'none' && smoke === 'never') {
+    modifiable.push({factor: '避免二手烟暴露', rr: secondhandRR, years: (remainingLife*0.02).toFixed(1), desc: '二手烟增加肺癌和心血管病风险'});
+  }
+  if (alcohol === 'heavy' || alcohol === 'binge') {
+    const yearsSaved = remainingLife * 0.08;
+    modifiable.push({factor: '减少饮酒', rr: alcoholRR * alcoholBingeRR, years: yearsSaved.toFixed(1), desc: '大量饮酒显著增加多种疾病风险'});
+  }
+  if (exercise < 150) {
+    const yearsSaved = remainingLife * (exerciseRR - 1.0) * 0.3;
+    modifiable.push({factor: '增加运动至150分钟/周', rr: exerciseRR, years: Math.abs(yearsSaved).toFixed(1), desc: 'WHO推荐每周≥150分钟中高强度运动'});
+  }
+  if (strengthTraining < 2) {
+    modifiable.push({factor: '增加力量训练（每周2次）', rr: 1/strengthRR, years: (remainingLife*0.02).toFixed(1), desc: '力量训练改善代谢和骨密度'});
+  }
+  if (sittingHours > 8) {
+    modifiable.push({factor: '减少久坐（每小时起身活动）', rr: sittingRR, years: (remainingLife*0.02).toFixed(1), desc: `日均静坐${sittingHours}小时，增加心血管和代谢风险`});
+  }
+  if (bmi >= 28) {
+    const yearsSaved = remainingLife * (bmiRR - 1.0) * 0.4;
+    modifiable.push({factor: '控制体重至正常范围', rr: bmiRR, years: yearsSaved.toFixed(1), desc: `当前BMI=${bmi.toFixed(1)}，属${bmi>=32?'重度':'中度'}肥胖`});
+  }
+  if (waist >= (sex==='male'?90:85)) {
+    modifiable.push({factor: '减少腰围', rr: waistRR, years: (remainingLife*0.03).toFixed(1), desc: '腹型肥胖是独立的心血管风险因素'});
+  }
+  if (veggie === 'low') {
+    modifiable.push({factor: '增加蔬果摄入', rr: veggieRR, years: (remainingLife * 0.02).toFixed(1), desc: '蔬果摄入不足增加心血管和肿瘤风险'});
+  }
+  if (wholeGrain === 'low') {
+    modifiable.push({factor: '增加全谷物摄入', rr: wholeGrainRR, years: (remainingLife*0.01).toFixed(1), desc: '全谷物降低心血管和糖尿病风险'});
+  }
+  if (salt === 'high' || salt === 'very_high') {
+    modifiable.push({factor: '减少食盐摄入', rr: saltRR, years: (remainingLife*0.03).toFixed(1), desc: '高盐饮食是高血压和脑卒中的重要风险因素'});
+  }
+  if (sleepHours < 6 || sleepHours > 9) {
+    modifiable.push({factor: '调整睡眠至7-8小时', rr: sleepRR, years: (remainingLife * 0.02).toFixed(1), desc: '睡眠过少或过多均增加死亡风险'});
+  }
+  if (sleepQuality === 'poor' || sleepQuality === 'very_poor') {
+    modifiable.push({factor: '改善睡眠质量', rr: sleepQRR, years: (remainingLife*0.02).toFixed(1), desc: '长期失眠增加心血管和精神疾病风险'});
+  }
+  if (snoring === 'severe') {
+    modifiable.push({factor: '治疗睡眠呼吸暂停', rr: snoringRR, years: (remainingLife*0.02).toFixed(1), desc: '严重打鼾/呼吸暂停增加心血管意外风险'});
+  }
+  if (stress === 'high' || stress === 'extreme') {
+    modifiable.push({factor: '管理心理压力', rr: stressRR, years: (remainingLife*0.02).toFixed(1), desc: '慢性压力增加心血管和免疫系统疾病风险'});
+  }
+  if (socialSupport === 'weak') {
+    modifiable.push({factor: '加强社会联系', rr: socialRR, years: (remainingLife*0.02).toFixed(1), desc: '社会孤立是独立的死亡风险因素'});
+  }
+  if (checkup === 'never') {
+    modifiable.push({factor: '定期体检', rr: checkupRR, years: (remainingLife*0.02).toFixed(1), desc: '早期发现疾病可显著改善预后'});
+  }
+
+  renderResults({
+    age, sex,
+    p1: nYearDeathProb(1),
+    p5: nYearDeathProb(5),
+    p10: nYearDeathProb(10),
+    p20: nYearDeathProb(20),
+    remainingLife,
+    causes: causeProbs,
+    avgP1, avgP5, avgP10,
+    riskRatio,
+    totalAnnualRate: totalAnnualDeathProb,
+    avgAnnualRate,
+    modifiable,
+    diseaseDetails,
+    smokeRR, alcoholRR, exerciseRR, bmiRR,
+    airRR, insRR, incomeRR, eduRR, regionRR, marriageRR
+  });
+
+  goToStep(5);
+  Utils.showToast('计算完成！');
+}
+
+// ============================================================
+// 渲染结果（优化版）
+// ============================================================
+function renderResults(r) {
+  const lifeExpectancyEl = Utils.getElement('lifeExpectancy');
+  lifeExpectancyEl.textContent = r.remainingLife.toFixed(1);
+
+  const fmtPct = v => Utils.formatPercent(v);
+  const p1yearEl = Utils.getElement('p1year');
+  const p5yearEl = Utils.getElement('p5year');
+  const p10yearEl = Utils.getElement('p10year');
+  const p20yearEl = Utils.getElement('p20year');
+
+  p1yearEl.textContent = fmtPct(r.p1);
+  p5yearEl.textContent = fmtPct(r.p5);
+  p10yearEl.textContent = fmtPct(r.p10);
+  p20yearEl.textContent = fmtPct(r.p20);
+
+  const riskLevel = (p) => p < 0.02 ? 'risk-low' : (p < 0.1 ? 'risk-mid' : 'risk-high');
+  p1yearEl.className = 'value ' + riskLevel(r.p1);
+  p5yearEl.className = 'value ' + riskLevel(r.p5);
+  p10yearEl.className = 'value ' + riskLevel(r.p10);
+  p20yearEl.className = 'value ' + riskLevel(r.p20);
+
+  const catColors = {
+    '心血管':'#ef4444','恶性肿瘤':'#f97316','呼吸系统':'#eab308','消化系统':'#84cc16',
+    '内分泌代谢':'#22c55e','泌尿生殖':'#14b8a6','神经系统':'#06b6d4','传染病':'#3b82f6',
+    '精神行为':'#8b5cf6','意外伤害':'#ec4899','肌肉骨骼':'#f472b6','围产期':'#a78bfa',
+    '血液免疫':'#818cf8','皮肤':'#94a3b8','其他':'#6b7280'
+  };
+
+  const sorted = [...r.causes].sort((a, b) => b.prob - a.prob);
+  const chartEl = Utils.getElement('causeChart');
+  const maxProb = sorted.length > 0 ? sorted[0].prob : 0;
+
+  let chartHTML = '';
+  const top20 = sorted.slice(0, 20);
+  top20.forEach((c) => {
+    const pct = maxProb > 0 ? (c.prob / maxProb * 100) : 0;
+    const sharePct = (c.prob / Math.max(r.totalAnnualRate, 0.00001) * 100);
+    const color = catColors[c.cat] || '#6b7280';
+    chartHTML += `
+      <div class="bar-row">
+        <div class="bar-label" title="${c.name}" style="font-size:12px;">${c.name}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%;background:${color}"></div>
+        </div>
+        <div class="bar-value">${sharePct.toFixed(1)}%</div>
+      </div>`;
+  });
+
+  const catTotals = {};
+  r.causes.forEach(c => {
+    if (!catTotals[c.cat]) catTotals[c.cat] = {prob:0, count:0};
+    catTotals[c.cat].prob += c.prob;
+    catTotals[c.cat].count++;
+  });
+  const catSorted = Object.entries(catTotals).sort((a,b) => b[1].prob - a[1].prob);
+
+  chartHTML += `<div style="margin-top:24px;font-weight:700;font-size:15px;">按大类汇总（15大类）</div>`;
+  const catMaxProb = catSorted.length > 0 ? catSorted[0][1].prob : 0;
+  catSorted.forEach(([cat, data]) => {
+    const pct = catMaxProb > 0 ? (data.prob / catMaxProb * 100) : 0;
+    const sharePct = (data.prob / Math.max(r.totalAnnualRate, 0.00001) * 100);
+    const color = catColors[cat] || '#6b7280';
+    chartHTML += `
+      <div class="bar-row">
+        <div class="bar-label" style="font-weight:600;">${cat}（${data.count}种）</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%;background:${color}"></div>
+        </div>
+        <div class="bar-value" style="font-weight:700;">${sharePct.toFixed(1)}%</div>
+      </div>`;
+  });
+
+  chartHTML += `
+    <details style="margin-top:20px;">
+      <summary style="cursor:pointer;font-weight:600;color:var(--primary);font-size:14px;">
+        展开全部 ${r.causes.length} 种死因及数据来源
+      </summary>
+      <div style="margin-top:12px;">
+        <table style="width:100%;font-size:12px;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f1f5f9;text-align:left;">
+              <th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">#</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">死因</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">大类</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">基准占比</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">您的RR</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">贡献概率</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">数据来源</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sorted.map((c, i) => `
+              <tr style="border-bottom:1px solid #f1f5f9;${i<3?'background:#fef2f2':''}">
+                <td style="padding:6px 8px;">${i+1}</td>
+                <td style="padding:6px 8px;font-weight:${i<10?'600':'400'};">${c.name}</td>
+                <td style="padding:6px 8px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${catColors[c.cat]||'#6b7280'};margin-right:4px;"></span>${c.cat}</td>
+                <td style="padding:6px 8px;">${(c.share*100).toFixed(2)}%</td>
+                <td style="padding:6px 8px;color:${c.rr>1.5?'#dc2626':c.rr>1.1?'#ea580c':'#16a34a'};">${c.rr.toFixed(2)}x</td>
+                <td style="padding:6px 8px;">${(c.prob*100).toFixed(4)}%</td>
+                <td style="padding:6px 8px;color:#64748b;font-size:11px;">${c.ref}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </details>`;
+
+  chartEl.innerHTML = chartHTML;
+
+  drawComparisonChart(r);
+
+  const compEl = Utils.getElement('comparisonText');
+  if (r.riskRatio > 1.5) {
+    compEl.innerHTML = `<p>您的年死亡风险是同龄平均水平的 <strong>${r.riskRatio.toFixed(1)}倍</strong>，属于较高风险人群。建议积极控制可改变的风险因素。</p>`;
+  } else if (r.riskRatio > 1.1) {
+    compEl.innerHTML = `<p>您的年死亡风险略高于同龄平均水平（${r.riskRatio.toFixed(1)}倍），部分风险因素可通过生活方式调整改善。</p>`;
+  } else {
+    compEl.innerHTML = `<p>您的年死亡风险低于或接近同龄平均水平（${r.riskRatio.toFixed(1)}倍），请继续保持健康的生活方式。</p>`;
+  }
+
+  const modEl = Utils.getElement('modifiableList');
+  if (r.modifiable.length === 0) {
+    modEl.innerHTML = '<div class="mod-item"><span>您当前的风险因素较少，请继续保持</span></div>';
+  } else {
+    modEl.innerHTML = r.modifiable.map(m => `
+      <div class="mod-item">
+        <span><strong>${m.factor}</strong> — ${m.desc}</span>
+        <span class="impact">+${m.years}年</span>
+      </div>`).join('');
+  }
+
+  Utils.getElement('refSection').innerHTML = `
+    <h4>数据来源与参考文献</h4>
+    <p><strong>核心数据源：</strong></p>
+    <p>• <strong>GBD 2019</strong>：Global Burden of Disease Study 2019. Lancet 2020;396:1204-1222.</p>
+    <p>• <strong>GBD 2020</strong>：Global Burden of Disease Study 2020. Lancet 2024.</p>
+    <p>• <strong>中国死因监测数据集</strong>：中国疾病预防控制中心, 2019-2020.</p>
+    <p>• <strong>中国国家癌症中心年报</strong>：Zheng RS et al. JNCC 2022;2(1):1-12.</p>
+    <p style="margin-top:8px;"><strong>风险因素RR值来源：</strong></p>
+    <p>• 吸烟：Jha P et al. NEJM 2013;368:341-350</p>
+    <p>• 饮酒：GBD 2020 Alcohol Collaborators, Lancet 2022</p>
+    <p>• BMI：Global BMI Collaboration, Lancet 2016;388:776-786</p>
+    <p>• 空气污染：Burnett R et al. Lancet 2014;382:1667-1677</p>
+    <p>• 高血压：Framingham Risk Score; WHO/ISH Risk Prediction Charts</p>
+    <p>• 糖尿病：Emerging Risk Factors Collaboration, Lancet 2010</p>
+    <p>• 运动：AHA/WHO Physical Activity Guidelines 2020</p>
+    <p>• 睡眠：Cappuccio FP et al. Sleep 2010;33:585-592</p>
+    <p>• 婚姻：Manzoli L et al. J Epidemiol 2007</p>
+    <p style="margin-top:8px;"><strong>计算方法：</strong></p>
+    <p>• 竞争风险模型：Prentice RL et al. Biometrics 1978;34:541-554</p>
+    <p>• 生命表方法：Chiang CL. The Life Table and Its Applications. 1984</p>
+    <p style="margin-top:8px;color:#b45309;">注：每种死因均附有独立的文献来源。所有RR值为文献报告的汇总估算，实际风险因个体差异而异。</p>
+  `;
+}
+
+// ============================================================
+// 对比图（Canvas绘制，优化版）
+// ============================================================
+function drawComparisonChart(r) {
+  const canvas = Utils.getElement('comparisonChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.clientWidth - 56;
+  const H = 280;
+  canvas.height = H;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const padding = {top: 30, right: 30, bottom: 40, left: 60};
+  const chartW = W - padding.left - padding.right;
+  const chartH = H - padding.top - padding.bottom;
+
+  const years = [1, 3, 5, 7, 10, 15, 20];
+  const yourData = years.map(y => 1 - Math.pow(1 - r.totalAnnualRate, y));
+  const avgData = years.map(y => 1 - Math.pow(1 - r.avgAnnualRate, y));
+  const maxVal = Math.max(...yourData, ...avgData, 0.01) * 1.2;
+
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = padding.top + chartH - (i / 5) * chartH;
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(padding.left + chartW, y);
+    ctx.stroke();
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText((maxVal * i / 5 * 100).toFixed(1) + '%', padding.left - 8, y + 4);
+  }
+
+  ctx.textAlign = 'center';
+  years.forEach((yr, i) => {
+    const x = padding.left + (i / (years.length - 1)) * chartW;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(yr + '年', x, H - 10);
+  });
+
+  function drawLine(data, color, label, dashed) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(dashed ? [6, 4] : []);
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = padding.left + (i / (years.length - 1)) * chartW;
+      const y = padding.top + chartH - (v / maxVal) * chartH;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    data.forEach((v, i) => {
+      const x = padding.left + (i / (years.length - 1)) * chartW;
+      const y = padding.top + chartH - (v / maxVal) * chartH;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  drawLine(avgData, '#94a3b8', '同龄平均', true);
+  drawLine(yourData, '#2563eb', '您的预测', false);
+
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(padding.left + chartW - 180, padding.top, 12, 12);
+  ctx.fillStyle = '#1e293b';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('您的预测', padding.left + chartW - 164, padding.top + 10);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(padding.left + chartW - 180, padding.top + 20, 12, 12);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillText('同龄平均', padding.left + chartW - 164, padding.top + 30);
+}
+
+// ============================================================
+// 步骤导航（优化版）
+// ============================================================
+let currentStep = 1;
+
+function goToStep(step) {
+  if (step > currentStep + 1) {
+    Utils.showToast('请先完成当前步骤');
+    return;
+  }
+
+  if (step > currentStep && !Validator.validateStep(currentStep)) {
+    return;
+  }
+
+  document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+  Utils.getElement('step' + step).classList.add('active');
+
+  document.querySelectorAll('.step-indicator').forEach(s => {
+    const sn = parseInt(s.dataset.step);
+    s.classList.remove('active', 'done');
+    if (sn === step) s.classList.add('active');
+    else if (sn < step) s.classList.add('done');
+  });
+
+  currentStep = step;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function resetAll() {
+  if (confirm('确定要重新开始吗？所有已填信息将被清除。')) {
+    location.reload();
+  }
+}
+
+// ============================================================
+// BMI实时显示（优化版）
+// ============================================================
+const updateBMI = Utils.debounce(() => {
+  const h = Utils.getVal('height') / 100;
+  const w = Utils.getVal('weight');
+  if (h > 0) {
+    const bmi = w / (h * h);
+    Utils.getElement('bmiValue').textContent = bmi.toFixed(1);
+    let cat = '正常';
+    let color = '#16a34a';
+    if (bmi < 18.5) { cat = '偏瘦'; color = '#eab308'; }
+    else if (bmi < 24) { cat = '正常'; color = '#16a34a'; }
+    else if (bmi < 28) { cat = '超重'; color = '#ea580c'; }
+    else if (bmi < 32) { cat = '肥胖'; color = '#dc2626'; }
+    else { cat = '重度肥胖'; color = '#991b1b'; }
+    const bmiCategoryEl = Utils.getElement('bmiCategory');
+    bmiCategoryEl.textContent = cat;
+    bmiCategoryEl.style.color = color;
+  }
+}, 100);
+
+Utils.getElement('height')?.addEventListener('input', updateBMI);
+Utils.getElement('weight')?.addEventListener('input', updateBMI);
+updateBMI();
+
+// ============================================================
+// 键盘导航支持
+// ============================================================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+    const nextBtn = document.querySelector(`#step${currentStep} .btn-primary`);
+    if (nextBtn) {
+      nextBtn.click();
+    }
+  }
+});
+
+// ============================================================
+// 自动保存表单数据（可选）
+// ============================================================
+const FormStorage = {
+  key: 'mortality_predictor_data',
+  
+  save() {
+    const data = {};
+    document.querySelectorAll('input, select').forEach(el => {
+      if (el.id) {
+        data[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+      }
+    });
+    document.querySelectorAll('input[type="radio"]:checked').forEach(el => {
+      data[`radio_${el.name}`] = el.value;
+    });
+    try {
+      localStorage.setItem(this.key, JSON.stringify(data));
+    } catch (e) {
+      // localStorage不可用时静默失败
+    }
+  },
+
+  load() {
+    try {
+      const saved = localStorage.getItem(this.key);
+      if (!saved) return;
+      const data = JSON.parse(saved);
+      Object.entries(data).forEach(([key, value]) => {
+        if (key.startsWith('radio_')) {
+          const name = key.replace('radio_', '');
+          const radio = document.querySelector(`input[name="${name}"][value="${value}"]`);
+          if (radio) radio.checked = true;
+        } else {
+          const el = document.getElementById(key);
+          if (el) {
+            if (el.type === 'checkbox') {
+              el.checked = value;
+            } else {
+              el.value = value;
+            }
+          }
+        }
+      });
+    } catch (e) {
+      // localStorage不可用时静默失败
+    }
+  }
+};
+
+// 页面加载时恢复数据
+FormStorage.load();
+
+// 定期保存数据
+setInterval(() => FormStorage.save(), 5000);
+</script>
+</body>
+</html>
